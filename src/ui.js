@@ -1,11 +1,15 @@
 // Rendering and interaction. Reads state through `app` and changes it only
 // through `app.actions`. Item names always go in with textContent.
 
-import { QUADRANT_NAMES, quadrantOf, sortForBox, compactDueLabel, axisLabels, formatHeaderDate } from './logic.js';
+import {
+  QUADRANT_NAMES, quadrantOf, sortForBox, compactDueLabel, longDueLabel, axisLabels, formatHeaderDate,
+  anchorText, nudgeText, isValidDateString,
+} from './logic.js';
 
 const TICK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const PEN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 const FADE_MS = 240;
+const SHEET_MS = 280;
 
 const $ = id => document.getElementById(id);
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,10 +72,122 @@ export function initUI(app) {
     $('tl').setAttribute('aria-selected', tab !== 'q');
   }
 
+  // ---- Dialog helpers: sheets slide up and down, the confirm card doesn't ----
+  function openDialog(d) {
+    clearTimeout(d.closeTimer);
+    if (!d.open) d.showModal();
+    void d.offsetHeight; // start the slide from off-screen
+    d.classList.add('on');
+  }
+  function closeDialog(d) {
+    d.classList.remove('on');
+    clearTimeout(d.closeTimer);
+    d.closeTimer = setTimeout(() => { if (d.open) d.close(); }, reduceMotion() ? 0 : SHEET_MS);
+  }
+
+  const cf = $('cf');
+  let settle = null;
+  function finishConfirm(value) {
+    const s = settle;
+    settle = null;
+    if (cf.open) cf.close();
+    s?.(value);
+  }
+  function confirmCard(message, { okLabel = 'OK', danger = false, cancel = true } = {}) {
+    if (settle) finishConfirm(false);
+    $('cfT').textContent = message;
+    $('cfyes').textContent = okLabel;
+    $('cfyes').className = danger ? 'red' : '';
+    $('cfno').hidden = !cancel;
+    cf.showModal();
+    return new Promise(resolve => { settle = resolve; });
+  }
+  const notice = message => confirmCard(message, { cancel: false }).then(() => {});
+  $('cfyes').addEventListener('click', () => finishConfirm(true));
+  $('cfno').addEventListener('click', () => finishConfirm(false));
+  cf.addEventListener('cancel', e => { e.preventDefault(); finishConfirm(false); });
+
+  // ---- Add/Edit sheet ----
+  const sheet = $('sheet');
+  let draft = null; // { id } while the sheet is open; id is null when adding
+  const findItem = id => app.getState().items.find(i => i.id === id);
+
+  function openSheet(item) {
+    draft = { id: item ? item.id : null };
+    $('shT').textContent = item ? 'Edit to-do' : 'New to-do';
+    $('fn').value = item ? item.name : '';
+    $('fd').value = item ? item.dueDate : app.today();
+    $('fi').value = item ? item.importance : 5;
+    $('eact').hidden = !item;
+    $('gdet').open = false;
+    // iOS only raises the keyboard if focus happens inside the tap itself.
+    $('fn').toggleAttribute('autofocus', !item);
+    updateSheet();
+    openDialog(sheet);
+    if (!item) $('fn').focus();
+  }
+  function closeSheet() {
+    draft = null;
+    closeDialog(sheet);
+  }
+
+  function updateSheet() {
+    if (!draft) return;
+    const { items, settings } = app.getState();
+    const today = app.today();
+    const due = $('fd').value, importance = Number($('fi').value);
+    $('iv').textContent = importance;
+    $('anc').textContent = anchorText(importance);
+    const q = quadrantOf({ dueDate: due || today, importance }, today, settings);
+    $('ifld').className = `fld q${q}`;
+    $('pill').className = `pill q${q}`;
+    $('pill').replaceChildren(el('i', { class: 'n', text: String(q) }), el('span', { text: QUADRANT_NAMES[q] }));
+    const ax = axisLabels(settings);
+    document.querySelectorAll('.thr').forEach(e => { e.textContent = ax.top; });
+    document.querySelectorAll('.thl').forEach(e => { e.textContent = ax.bottom; });
+    const rel = isValidDateString(due) ? longDueLabel(due, today) : null;
+    $('frel').textContent = rel ? rel.text : '';
+    $('frel').classList.toggle('late', !!rel?.late);
+    const nudge = nudgeText(items, { editingId: draft.id, importance, settings });
+    $('nudge').hidden = !nudge;
+    $('nudge').textContent = nudge || '';
+    $('ssave').disabled = !$('fn').value.trim() || !due;
+  }
+
+  for (const id of ['fn', 'fd', 'fi']) {
+    $(id).addEventListener('input', updateSheet);
+    $(id).addEventListener('change', updateSheet);
+  }
+  $('sheetForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!draft || $('ssave').disabled) return;
+    const fields = { name: $('fn').value.trim(), dueDate: $('fd').value, importance: Number($('fi').value) };
+    const { id } = draft;
+    closeSheet();
+    if (id) app.actions.updateItem(id, fields);
+    else app.actions.addItem(fields);
+  });
+  $('scan').addEventListener('click', closeSheet);
+  sheet.addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
+  sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); }); // backdrop tap
+  $('bdone').addEventListener('click', () => {
+    const { id } = draft;
+    closeSheet();
+    app.actions.completeItem(id);
+  });
+  $('bdel').addEventListener('click', async () => {
+    const { id } = draft;
+    if (!(await confirmCard('Delete this to-do?', { okLabel: 'Delete', danger: true }))) return;
+    closeSheet();
+    app.actions.deleteItem(id);
+  });
+  $('add').addEventListener('click', () => openSheet(null));
+
   function render() {
     $('today').textContent = formatHeaderDate(app.today());
     renderQuadrant();
     renderTabs();
+    updateSheet(); // keeps what was typed; refreshes the preview
   }
 
   function completeWithFade(row, id) {
@@ -85,12 +201,12 @@ export function initUI(app) {
     const b = e.target.closest('[data-act]');
     const row = b?.closest('[data-id]');
     if (!row) return;
-    if (b.dataset.act === 'done') completeWithFade(row, row.dataset.id);
+    const id = row.dataset.id;
+    if (b.dataset.act === 'done') completeWithFade(row, id);
+    else if (b.dataset.act === 'edit' && findItem(id)) openSheet(findItem(id));
   });
   $('tq').addEventListener('click', () => { tab = 'q'; renderTabs(); });
   $('tl').addEventListener('click', () => { tab = 'l'; renderTabs(); });
-
-  const notice = message => { alert(message); return Promise.resolve(); };
 
   return { render, notice };
 }

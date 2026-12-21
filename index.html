@@ -34,5 +34,34 @@
  <button type="button" role="tab" id="tq" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Quadrant</button>
  <button type="button" role="tab" id="tl" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>List</button>
 </nav>
+
+<dialog class="sh" id="sheet" aria-labelledby="shT">
+ <form id="sheetForm" novalidate>
+  <div class="shh"><button type="button" id="scan">Cancel</button><h2 id="shT">New to-do</h2><button type="submit" class="sv" id="ssave">Save</button></div>
+  <div class="sbd">
+   <div class="fld"><label for="fn">Name</label><input id="fn" type="text" maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="What needs doing?"></div>
+   <div class="fld"><label for="fd">Due date</label><input id="fd" type="date"><div class="rel" id="frel"></div></div>
+   <div class="fld" id="ifld"><div class="ir"><label class="lab" for="fi">Importance</label><b id="iv">5</b></div>
+    <input id="fi" type="range" min="1" max="10" step="1" value="5">
+    <div class="ends"><span>1 · trivial</span><span>10 · critical</span></div>
+    <p id="anc"></p>
+   </div>
+   <div class="guide">
+    <b>Rate the stakes, not the deadline.</b>
+    <p>The due date already handles urgency. Importance is what happens if this never gets done.</p>
+    <details id="gdet"><summary>How to rate importance</summary>
+     <p><b>Top row (<span class="thr"></span>):</b> it moves a real goal forward, keeps a promise someone is counting on, or costs you money, health or trust if it slips.</p>
+     <p><b>Bottom row (<span class="thl"></span>):</b> errands, busywork, nice-to-haves and other people's urgent requests. Batch them, hand them off or drop them.</p>
+     <p><b>Quick test:</b> a month from now, will it matter that you did this?</p>
+    </details>
+    <p id="nudge" hidden></p>
+   </div>
+   <div class="land">Lands in <span class="pill q1" id="pill"></span></div>
+   <div class="eact" id="eact"><button type="button" id="bdone">Mark done</button><button type="button" class="red" id="bdel">Delete</button></div>
+  </div>
+ </form>
+</dialog>
+
+<dialog class="cf" id="cf" role="alertdialog" aria-labelledby="cfT"><p id="cfT"></p><div><button type="button" id="cfno">Cancel</button><button type="button" id="cfyes">OK</button></div></dialog>
 </body>
 </html>
