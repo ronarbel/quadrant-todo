@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Quadrant">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Quadrant</title>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="src/main.js"></script>
+</head>
+<body>
+<header class="hd">
+ <div><h1>Quadrant</h1><p id="today"></p></div>
+ <button type="button" class="ib" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button>
+ <button type="button" class="ib add" id="add" aria-label="Add to-do"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</header>
+
+<main id="vq" aria-label="Quadrant view">
+ <span></span><div class="cl" id="cl1"></div><div class="cl" id="cl2"></div>
+ <div class="rl" id="rl1"></div>
+ <section class="bx q1" id="b1"><div class="bh"><i class="n">1</i>Do now<span class="ct"></span></div><div class="ls"></div></section>
+ <section class="bx q2" id="b2"><div class="bh"><i class="n">2</i>Plan<span class="ct"></span></div><div class="ls"></div></section>
+ <div class="rl" id="rl2"></div>
+ <section class="bx q3" id="b3"><div class="bh"><i class="n">3</i>Squeeze in<span class="ct"></span></div><div class="ls"></div></section>
+ <section class="bx q4" id="b4"><div class="bh"><i class="n">4</i>Someday<span class="ct"></span></div><div class="ls"></div></section>
+</main>
+
+<main id="vl" aria-label="List view" hidden></main>
+
+<nav class="tb" role="tablist">
+ <button type="button" role="tab" id="tq" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Quadrant</button>
+ <button type="button" role="tab" id="tl" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>List</button>
+</nav>
+</body>
+</html>
