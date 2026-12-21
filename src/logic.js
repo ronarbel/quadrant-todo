@@ -50,7 +50,10 @@ export function quadrantOf(item, today, { nowWindowDays, importantMin }) {
 
 // ---- Clock ---------------------------------------------------------------
 // `?today=YYYY-MM-DD` is a dev override: it shifts "today" and "now" by the
-// same number of days for this session. It is never stored.
+// same number of days for this session. It is never stored. It only works on
+// a local dev server, so a link to the live site can't purge done items early.
+
+export const devOverrideAllowed = hostname => hostname === 'localhost' || hostname === '127.0.0.1';
 
 export function createClock(search, nowFn = () => new Date()) {
   const override = new URLSearchParams(search).get('today');

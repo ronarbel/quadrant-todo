@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DAY_MS, DEFAULT_SETTINGS, toLocalDateString, parseLocalDate, addDays, daysUntil, isValidDateString, quadrantOf, createClock,
+import { DAY_MS, DEFAULT_SETTINGS, toLocalDateString, parseLocalDate, addDays, daysUntil, isValidDateString, quadrantOf, createClock, devOverrideAllowed,
   compactDueLabel, longDueLabel, formatHeaderDate, anchorText, nudgeText, axisLabels, settingsCopy, importPrompt,
   sortForBox, sortForList, sortDone, purgeExpiredDone, daysUntilDelete, doneLabel, msUntilNextLocalMidnight } from '../src/logic.js';
 
@@ -173,4 +173,11 @@ test('msUntilNextLocalMidnight, including 25- and 23-hour days', () => {
   assert.equal(msUntilNextLocalMidnight(new Date(2026, 11, 21, 23, 59, 0)), 60_000);
   assert.equal(msUntilNextLocalMidnight(new Date(2026, 10, 1, 0, 30)), 24.5 * 3_600_000);
   assert.equal(msUntilNextLocalMidnight(new Date(2027, 2, 14, 0, 30)), 22.5 * 3_600_000);
+});
+
+test('the ?today= override is honored only on a local dev server', () => {
+  assert.equal(devOverrideAllowed('localhost'), true);
+  assert.equal(devOverrideAllowed('127.0.0.1'), true);
+  assert.equal(devOverrideAllowed('ronarbel.github.io'), false);
+  assert.equal(devOverrideAllowed(''), false);
 });

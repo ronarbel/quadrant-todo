@@ -1,10 +1,10 @@
 // Boot: owns the state, the clock and the refresh triggers.
 
-import { APP_VERSION, SETTINGS_LIMITS, createClock, msUntilNextLocalMidnight, purgeExpiredDone } from './logic.js';
+import { APP_VERSION, SETTINGS_LIMITS, createClock, devOverrideAllowed, msUntilNextLocalMidnight, purgeExpiredDone } from './logic.js';
 import { loadState, saveState } from './store.js';
 import { initUI } from './ui.js';
 
-const clock = createClock(location.search);
+const clock = createClock(devOverrideAllowed(location.hostname) ? location.search : '');
 let { state, quarantinedKey } = loadState(localStorage, new Date().toISOString());
 let ui;
 
