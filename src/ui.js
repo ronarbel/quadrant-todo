@@ -2,8 +2,8 @@
 // through `app.actions`. Item names always go in with textContent.
 
 import {
-  QUADRANT_NAMES, quadrantOf, sortForBox, compactDueLabel, longDueLabel, axisLabels, formatHeaderDate,
-  anchorText, nudgeText, isValidDateString,
+  QUADRANT_NAMES, quadrantOf, sortForBox, sortForList, sortDone, compactDueLabel, longDueLabel, doneLabel,
+  axisLabels, formatHeaderDate, anchorText, nudgeText, isValidDateString,
 } from './logic.js';
 
 const TICK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -62,6 +62,50 @@ export function initUI(app) {
     setAxis('cl2', 'Later', ax.later);
     setAxis('rl1', 'Important', ax.top);
     setAxis('rl2', 'Less important', ax.bottom);
+  }
+
+  // ---- List view ----
+  let doneOpen = false;
+
+  function listRow(item, today, settings) {
+    const due = longDueLabel(item.dueDate, today);
+    return el('div', { class: `lr q${quadrantOf(item, today, settings)}`, 'data-id': item.id },
+      el('button', { type: 'button', class: 'ck', 'data-act': 'done', 'aria-label': `Mark ${item.name} done`, html: TICK }),
+      el('div', { class: 'lt' },
+        el('div', { class: 'nm', 'data-act': 'edit', text: item.name }),
+        el('div', { class: 'sub' }, el('i', { class: 'dot', 'aria-hidden': 'true' }), el('span', { class: due.late ? 'late' : '', text: due.text }))),
+      el('span', { class: 'imp', 'aria-label': `Importance ${item.importance}`, text: String(item.importance) }),
+      el('button', { type: 'button', class: 'ed', 'data-act': 'edit', 'aria-label': `Edit ${item.name}`, html: PEN }));
+  }
+
+  function doneRow(item, now) {
+    return el('div', { class: 'lr dn', 'data-id': item.id },
+      el('div', { class: 'lt' }, el('div', { class: 'nm', text: item.name }), el('div', { class: 'sub', text: doneLabel(item.completedAt, now) })),
+      el('button', { type: 'button', class: 'tbtn', 'data-act': 'restore', 'aria-label': `Restore ${item.name}`, text: 'Restore' }),
+      el('button', { type: 'button', class: 'tbtn red', 'data-act': 'del', 'aria-label': `Delete ${item.name}`, text: 'Delete' }));
+  }
+
+  function renderList() {
+    const { items, settings } = app.getState();
+    const today = app.today(), now = app.now();
+    const active = sortForList(items.filter(i => !i.completedAt));
+    const done = sortDone(items.filter(i => i.completedAt));
+    $('acn').textContent = active.length;
+    $('dcn').textContent = done.length;
+    $('al').replaceChildren(...(active.length
+      ? active.map(i => listRow(i, today, settings))
+      : [el('p', { class: 'empty', text: 'No to-dos yet. Tap + to add one.' })]));
+    $('dtog').setAttribute('aria-expanded', doneOpen);
+    $('dl').hidden = !doneOpen;
+    $('dl').replaceChildren(...(done.length
+      ? done.map(i => doneRow(i, now))
+      : [el('p', { class: 'empty', text: 'Nothing done yet.' })]));
+  }
+
+  $('dtog').addEventListener('click', () => { doneOpen = !doneOpen; renderList(); });
+
+  async function deleteWithConfirm(id) {
+    if (await confirmCard('Delete this to-do?', { okLabel: 'Delete', danger: true })) app.actions.deleteItem(id);
   }
 
   // ---- Shell ----
@@ -186,6 +230,7 @@ export function initUI(app) {
   function render() {
     $('today').textContent = formatHeaderDate(app.today());
     renderQuadrant();
+    renderList();
     renderTabs();
     updateSheet(); // keeps what was typed; refreshes the preview
   }
@@ -204,6 +249,8 @@ export function initUI(app) {
     const id = row.dataset.id;
     if (b.dataset.act === 'done') completeWithFade(row, id);
     else if (b.dataset.act === 'edit' && findItem(id)) openSheet(findItem(id));
+    else if (b.dataset.act === 'restore') app.actions.restoreItem(id);
+    else if (b.dataset.act === 'del') deleteWithConfirm(id);
   });
   $('tq').addEventListener('click', () => { tab = 'q'; renderTabs(); });
   $('tl').addEventListener('click', () => { tab = 'l'; renderTabs(); });
