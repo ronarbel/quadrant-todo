@@ -62,3 +62,110 @@ export function createClock(search, nowFn = () => new Date()) {
     today: () => addDays(toLocalDateString(nowFn()), offsetDays),
   };
 }
+
+// ---- Labels --------------------------------------------------------------
+
+const fmt = (dateStr, opts, locale) => new Intl.DateTimeFormat(locale, opts).format(parseLocalDate(dateStr));
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const range = (a, b) => (a === b ? String(a) : `${a}–${b}`);
+
+export function compactDueLabel(dueDate, today, locale) {
+  const d = daysUntil(dueDate, today);
+  if (d < 0) return { text: `${-d}d late`, late: true };
+  if (d === 0) return { text: 'Today', late: false };
+  if (d === 1) return { text: 'Tmrw', late: false };
+  const opts = d <= 6 ? { weekday: 'short' } : { month: 'short', day: 'numeric' };
+  return { text: fmt(dueDate, opts, locale), late: false };
+}
+
+export function longDueLabel(dueDate, today, locale) {
+  const d = daysUntil(dueDate, today);
+  if (d === 0) return { text: 'Today', late: false };
+  if (d === 1) return { text: 'Tomorrow', late: false };
+  const base = fmt(dueDate, { weekday: 'short', month: 'short', day: 'numeric' }, locale);
+  if (d < 0) return { text: `${base} · ${plural(-d, 'day')} late`, late: true };
+  return { text: `${base} · in ${plural(d, 'day')}`, late: false };
+}
+
+export function formatHeaderDate(today, locale) {
+  return fmt(today, { weekday: 'long', month: 'long', day: 'numeric' }, locale);
+}
+
+// ---- Importance guidance -------------------------------------------------
+
+const ANCHORS = [
+  [2, 'Fine if it never happens.'],
+  [4, 'Nice to have. Skipping it costs little.'],
+  [5, 'Worth doing, but a delay barely matters.'],
+  [7, 'Moves a real goal forward or keeps a commitment.'],
+  [9, 'Real cost to you or someone else if it slips.'],
+  [10, 'Drop other things for this.'],
+];
+
+export function anchorText(importance) {
+  return ANCHORS.find(([max]) => importance <= max)[1];
+}
+
+export function nudgeText(items, { editingId, importance, settings }) {
+  const others = items.filter(i => !i.completedAt && i.id !== editingId);
+  const top = others.filter(i => i.importance >= settings.importantMin).length;
+  if (importance < settings.importantMin || others.length < 4 || top / others.length <= 0.5) return null;
+  return `${top} of ${others.length} active to-dos are already in the top row. Does this one belong there too?`;
+}
+
+// ---- Axis and settings copy ----------------------------------------------
+
+export function axisLabels({ nowWindowDays: w, importantMin: t }) {
+  return {
+    soon: w === 0 ? 'today' : `today + ${w}d`,
+    later: `${w + 1}+ days`,
+    top: range(t, 10),
+    bottom: range(1, t - 1),
+  };
+}
+
+export function settingsCopy({ nowWindowDays: w, importantMin: t }) {
+  const { top, bottom } = axisLabels({ nowWindowDays: w, importantMin: t });
+  return {
+    windowValue: w === 0 ? 'Today only' : `Today + ${plural(w, 'day')}`,
+    windowHelp: `Due in ${w + 1} or more days goes to Later.`,
+    thresholdValue: `${t} and up is important`,
+    thresholdHelp: `Top row: ${top} · Bottom row: ${bottom}`,
+  };
+}
+
+export function importPrompt(currentCount, backupCount) {
+  return `Replace all ${plural(currentCount, 'current item')} with ${plural(backupCount, 'item')} from the backup?`;
+}
+
+// ---- Sorting -------------------------------------------------------------
+
+const byImportanceDesc = (a, b) => b.importance - a.importance;
+const byDueAsc = (a, b) => a.dueDate.localeCompare(b.dueDate);
+const byCreatedAsc = (a, b) => a.createdAt.localeCompare(b.createdAt);
+
+export const sortForBox = items => [...items].sort((a, b) => byImportanceDesc(a, b) || byDueAsc(a, b) || byCreatedAsc(a, b));
+export const sortForList = items => [...items].sort((a, b) => byDueAsc(a, b) || byImportanceDesc(a, b) || byCreatedAsc(a, b));
+export const sortDone = items => [...items].sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
+
+// ---- Done items ----------------------------------------------------------
+
+export function purgeExpiredDone(items, now = new Date()) {
+  const cutoff = now.getTime() - DONE_RETENTION_DAYS * DAY_MS;
+  return items.filter(i => !i.completedAt || Date.parse(i.completedAt) > cutoff);
+}
+
+export function daysUntilDelete(completedAt, now) {
+  return Math.max(1, Math.ceil((Date.parse(completedAt) + DONE_RETENTION_DAYS * DAY_MS - now.getTime()) / DAY_MS));
+}
+
+export function doneLabel(completedAt, now, locale) {
+  const day = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(new Date(completedAt));
+  return `Done ${day} · deletes in ${plural(daysUntilDelete(completedAt, now), 'day')}`;
+}
+
+// ---- Midnight ------------------------------------------------------------
+
+export function msUntilNextLocalMidnight(now) {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now;
+}

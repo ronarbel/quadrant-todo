@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_SETTINGS, toLocalDateString, parseLocalDate, addDays, daysUntil, isValidDateString, quadrantOf, createClock } from '../src/logic.js';
+import { DAY_MS, DEFAULT_SETTINGS, toLocalDateString, parseLocalDate, addDays, daysUntil, isValidDateString, quadrantOf, createClock,
+  compactDueLabel, longDueLabel, formatHeaderDate, anchorText, nudgeText, axisLabels, settingsCopy, importPrompt,
+  sortForBox, sortForList, sortDone, purgeExpiredDone, daysUntilDelete, doneLabel, msUntilNextLocalMidnight } from '../src/logic.js';
 
 test('runs in America/Los_Angeles', () => {
   assert.equal(new Date(2026, 11, 21).getTimezoneOffset(), 480);
@@ -80,4 +82,95 @@ test('createClock ignores an invalid ?today=', () => {
   const c = createClock('?today=2026-02-30', () => new Date(2026, 11, 21, 10, 0));
   assert.equal(c.overridden, false);
   assert.equal(c.today(), '2026-12-21');
+});
+
+const L = 'en-US';
+test('compactDueLabel', () => {
+  const c = d => compactDueLabel(d, T, L);
+  assert.deepEqual(c('2026-12-19'), { text: '2d late', late: true });
+  assert.deepEqual(c('2026-12-20'), { text: '1d late', late: true });
+  assert.deepEqual(c('2026-12-21'), { text: 'Today', late: false });
+  assert.deepEqual(c('2026-12-22'), { text: 'Tmrw', late: false });
+  assert.deepEqual(c('2026-12-23'), { text: 'Wed', late: false });
+  assert.deepEqual(c('2026-12-27'), { text: 'Sun', late: false });
+  assert.deepEqual(c('2026-12-28'), { text: 'Dec 28', late: false });
+});
+test('longDueLabel', () => {
+  const l = d => longDueLabel(d, T, L);
+  assert.deepEqual(l('2026-12-19'), { text: 'Sat, Dec 19 · 2 days late', late: true });
+  assert.deepEqual(l('2026-12-20'), { text: 'Sun, Dec 20 · 1 day late', late: true });
+  assert.deepEqual(l('2026-12-21'), { text: 'Today', late: false });
+  assert.deepEqual(l('2026-12-22'), { text: 'Tomorrow', late: false });
+  assert.deepEqual(l('2026-12-23'), { text: 'Wed, Dec 23 · in 2 days', late: false });
+  assert.deepEqual(l('2026-12-28'), { text: 'Mon, Dec 28 · in 7 days', late: false });
+});
+test('formatHeaderDate', () => assert.equal(formatHeaderDate(T, L), 'Monday, December 21'));
+test('anchorText covers 1 to 10', () => {
+  const a = 'Fine if it never happens.', b = 'Nice to have. Skipping it costs little.', c = 'Worth doing, but a delay barely matters.',
+        d = 'Moves a real goal forward or keeps a commitment.', e = 'Real cost to you or someone else if it slips.', f = 'Drop other things for this.';
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(anchorText), [a, a, b, b, c, d, d, e, e, f]);
+});
+
+const mk = (id, importance, completedAt = null) => ({ id, importance, completedAt });
+const eleven = [0, 1, 2, 3, 4, 5].map(i => mk('t' + i, 7)).concat([0, 1, 2, 3, 4].map(i => mk('b' + i, 3)));
+const nudge = (items, importance, editingId = null, settings = DEFAULT_SETTINGS) => nudgeText(items, { editingId, importance, settings });
+test('nudgeText appears only when more than half of 4+ others are in the top row', () => {
+  assert.equal(nudge(eleven, 7), '6 of 11 active to-dos are already in the top row. Does this one belong there too?');
+  assert.equal(nudge(eleven, 5), null);
+  assert.equal(nudge([mk('a', 7), mk('b', 7), mk('c', 7)], 7), null);
+  assert.equal(nudge([mk('a', 7), mk('b', 7), mk('c', 3), mk('d', 3)], 7), null);
+  assert.equal(nudge([mk('a', 7), mk('b', 7), mk('c', 7), mk('d', 3)], 7), '3 of 4 active to-dos are already in the top row. Does this one belong there too?');
+});
+test('nudgeText skips the item being edited and done items, and follows the threshold', () => {
+  const items = [mk('me', 9), mk('a', 7), mk('b', 7), mk('c', 3), mk('d', 3), mk('x', 9, '2026-12-20T00:00:00.000Z')];
+  assert.equal(nudge(items, 9, 'me'), null);
+  assert.equal(nudge(eleven, 9, null, { ...DEFAULT_SETTINGS, importantMin: 8 }), null);
+});
+test('axisLabels', () => {
+  assert.deepEqual(axisLabels(DEFAULT_SETTINGS), { soon: 'today + 1d', later: '2+ days', top: '6–10', bottom: '1–5' });
+  assert.deepEqual(axisLabels({ nowWindowDays: 0, importantMin: 2 }), { soon: 'today', later: '1+ days', top: '2–10', bottom: '1' });
+  assert.deepEqual(axisLabels({ nowWindowDays: 3, importantMin: 10 }), { soon: 'today + 3d', later: '4+ days', top: '10', bottom: '1–9' });
+});
+test('settingsCopy', () => {
+  assert.deepEqual(settingsCopy(DEFAULT_SETTINGS), { windowValue: 'Today + 1 day', windowHelp: 'Due in 2 or more days goes to Later.', thresholdValue: '6 and up is important', thresholdHelp: 'Top row: 6–10 · Bottom row: 1–5' });
+  assert.deepEqual(settingsCopy({ nowWindowDays: 0, importantMin: 10 }), { windowValue: 'Today only', windowHelp: 'Due in 1 or more days goes to Later.', thresholdValue: '10 and up is important', thresholdHelp: 'Top row: 10 · Bottom row: 1–9' });
+  assert.equal(settingsCopy({ nowWindowDays: 3, importantMin: 6 }).windowValue, 'Today + 3 days');
+});
+test('importPrompt', () => {
+  assert.equal(importPrompt(13, 2), 'Replace all 13 current items with 2 items from the backup?');
+  assert.equal(importPrompt(1, 1), 'Replace all 1 current item with 1 item from the backup?');
+});
+
+const it = (id, importance, dueDate, createdAt, completedAt = null) => ({ id, importance, dueDate, createdAt, completedAt });
+const A = it('a', 7, '2026-12-23', '2026-12-01T00:00:00.000Z'), B = it('b', 9, '2026-12-30', '2026-12-02T00:00:00.000Z'),
+      C = it('c', 7, '2026-12-22', '2026-12-03T00:00:00.000Z'), D = it('d', 7, '2026-12-22', '2026-12-04T00:00:00.000Z'),
+      E = it('e', 9, '2026-12-22', '2026-12-05T00:00:00.000Z');
+test('sortForBox: importance desc, due asc, created asc; input untouched', () => {
+  const input = [A, B, C, D, E];
+  assert.deepEqual(sortForBox(input).map(i => i.id), ['e', 'b', 'c', 'd', 'a']);
+  assert.deepEqual(input.map(i => i.id), ['a', 'b', 'c', 'd', 'e']);
+});
+test('sortForList: due asc, importance desc, created asc', () => {
+  assert.deepEqual(sortForList([A, B, C, D, E]).map(i => i.id), ['e', 'c', 'd', 'a', 'b']);
+});
+test('sortDone: most recently completed first', () => {
+  const x = mk('x', 1, '2026-12-19T10:00:00.000Z'), y = mk('y', 1, '2026-12-20T10:00:00.000Z'), z = mk('z', 1, '2026-12-18T10:00:00.000Z');
+  assert.deepEqual(sortDone([x, y, z]).map(i => i.id), ['y', 'x', 'z']);
+});
+test('purgeExpiredDone removes at exactly 7 days and keeps 1 s newer', () => {
+  const now = new Date(2026, 11, 21, 12, 0, 0), iso = ms => new Date(ms).toISOString();
+  const items = [mk('active', 5), mk('exact', 5, iso(now.getTime() - 7 * DAY_MS)), mk('newer', 5, iso(now.getTime() - 7 * DAY_MS + 1000))];
+  assert.deepEqual(purgeExpiredDone(items, now).map(i => i.id), ['active', 'newer']);
+});
+test('daysUntilDelete and doneLabel', () => {
+  const now = new Date(2026, 11, 21, 12, 0);
+  assert.equal(doneLabel(new Date(2026, 11, 20, 12, 0).toISOString(), now, L), 'Done Dec 20 · deletes in 6 days');
+  assert.equal(daysUntilDelete(now.toISOString(), now), 7);
+  assert.equal(daysUntilDelete(new Date(now.getTime() - 6.5 * DAY_MS).toISOString(), now), 1);
+  assert.equal(doneLabel(new Date(now.getTime() - 7 * DAY_MS + 1000).toISOString(), now, L), 'Done Dec 14 · deletes in 1 day');
+});
+test('msUntilNextLocalMidnight, including 25- and 23-hour days', () => {
+  assert.equal(msUntilNextLocalMidnight(new Date(2026, 11, 21, 23, 59, 0)), 60_000);
+  assert.equal(msUntilNextLocalMidnight(new Date(2026, 10, 1, 0, 30)), 24.5 * 3_600_000);
+  assert.equal(msUntilNextLocalMidnight(new Date(2027, 2, 14, 0, 30)), 22.5 * 3_600_000);
 });
