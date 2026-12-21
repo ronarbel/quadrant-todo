@@ -68,6 +68,23 @@
  </form>
 </dialog>
 
+<dialog class="sh" id="set" aria-labelledby="stT">
+ <div class="shh"><span></span><h2 id="stT">Settings</h2><button type="button" class="sv" id="sdone">Done</button></div>
+ <div class="sbd">
+  <div class="fld st"><b>Due soon window</b>
+   <div class="stp"><button type="button" id="wm" aria-label="Shorter window">−</button><output id="wv"></output><button type="button" id="wp" aria-label="Longer window">+</button></div>
+   <span class="hlp" id="wh"></span></div>
+  <div class="fld st"><b>Importance threshold</b>
+   <div class="stp"><button type="button" id="tm" aria-label="Lower threshold">−</button><output id="tv"></output><button type="button" id="tp" aria-label="Raise threshold">+</button></div>
+   <span class="hlp" id="th"></span></div>
+  <div class="fld st"><b>Backup</b>
+   <span class="hlp">Your to-dos live only on this phone. Export a copy now and then.</span>
+   <div class="bk"><button type="button" id="bexp">Export backup</button><button type="button" id="bimp">Import backup</button></div>
+   <input type="file" id="fimp" class="vh" accept=".json,application/json" tabindex="-1" aria-hidden="true"></div>
+  <p class="ver"></p>
+ </div>
+</dialog>
+
 <dialog class="cf" id="cf" role="alertdialog" aria-labelledby="cfT"><p id="cfT"></p><div><button type="button" id="cfno">Cancel</button><button type="button" id="cfyes">OK</button></div></dialog>
 </body>
 </html>

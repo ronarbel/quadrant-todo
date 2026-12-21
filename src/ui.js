@@ -3,8 +3,9 @@
 
 import {
   QUADRANT_NAMES, quadrantOf, sortForBox, sortForList, sortDone, compactDueLabel, longDueLabel, doneLabel,
-  axisLabels, formatHeaderDate, anchorText, nudgeText, isValidDateString,
+  axisLabels, formatHeaderDate, anchorText, nudgeText, isValidDateString, SETTINGS_LIMITS, settingsCopy, importPrompt,
 } from './logic.js';
+import { exportJson, parseState, backupFileName } from './store.js';
 
 const TICK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const PEN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
@@ -107,6 +108,68 @@ export function initUI(app) {
   async function deleteWithConfirm(id) {
     if (await confirmCard('Delete this to-do?', { okLabel: 'Delete', danger: true })) app.actions.deleteItem(id);
   }
+
+  // ---- Settings ----
+  const setDialog = $('set');
+  $('set').querySelector('.ver').textContent = `Quadrant ${app.version.replace(/^quadrant-/, '')}`;
+
+  function renderSettings() {
+    const { settings } = app.getState();
+    const copy = settingsCopy(settings);
+    $('wv').textContent = copy.windowValue;
+    $('wh').textContent = copy.windowHelp;
+    $('tv').textContent = copy.thresholdValue;
+    $('th').textContent = copy.thresholdHelp;
+    const [wLo, wHi] = SETTINGS_LIMITS.nowWindowDays, [tLo, tHi] = SETTINGS_LIMITS.importantMin;
+    $('wm').disabled = settings.nowWindowDays <= wLo;
+    $('wp').disabled = settings.nowWindowDays >= wHi;
+    $('tm').disabled = settings.importantMin <= tLo;
+    $('tp').disabled = settings.importantMin >= tHi;
+  }
+
+  const step = (key, delta) => () => app.actions.setSetting(key, app.getState().settings[key] + delta);
+  $('wm').addEventListener('click', step('nowWindowDays', -1));
+  $('wp').addEventListener('click', step('nowWindowDays', 1));
+  $('tm').addEventListener('click', step('importantMin', -1));
+  $('tp').addEventListener('click', step('importantMin', 1));
+  $('gear').addEventListener('click', () => { renderSettings(); openDialog(setDialog); });
+  $('sdone').addEventListener('click', () => closeDialog(setDialog));
+  setDialog.addEventListener('cancel', e => { e.preventDefault(); closeDialog(setDialog); });
+  setDialog.addEventListener('click', e => { if (e.target === setDialog) closeDialog(setDialog); });
+
+  // Export: the File is built synchronously so iOS still counts the tap
+  // as the user gesture that navigator.share needs.
+  $('bexp').addEventListener('click', () => {
+    const file = new File([exportJson(app.getState())], backupFileName(app.today()), { type: 'application/json' });
+    if (navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(e => {
+        if (e.name !== 'AbortError') notice("Couldn't share the backup. Try again.");
+      });
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const a = el('a', { href: url, download: file.name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  $('bimp').addEventListener('click', () => $('fimp').click());
+  $('fimp').addEventListener('change', async () => {
+    const input = $('fimp');
+    const file = input.files[0];
+    if (!file) return;
+    let text = '';
+    try { text = await file.text(); } finally { input.value = ''; } // so picking the same file again still fires
+    const parsed = parseState(text);
+    if (!parsed.ok) {
+      await notice("That file isn't a valid Quadrant backup. Nothing was changed.");
+      return;
+    }
+    const prompt = importPrompt(app.getState().items.length, parsed.state.items.length);
+    if (await confirmCard(prompt, { okLabel: 'Replace', danger: true })) app.actions.replaceState(parsed.state);
+  });
 
   // ---- Shell ----
   function renderTabs() {
@@ -231,6 +294,7 @@ export function initUI(app) {
     $('today').textContent = formatHeaderDate(app.today());
     renderQuadrant();
     renderList();
+    renderSettings();
     renderTabs();
     updateSheet(); // keeps what was typed; refreshes the preview
   }
