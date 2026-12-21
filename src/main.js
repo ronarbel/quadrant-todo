@@ -78,4 +78,5 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('pageshow', refresh);
 refresh();
 navigator.storage?.persist?.();
+navigator.serviceWorker?.register('./sw.js');
 if (quarantinedKey) ui.notice("Your saved to-dos couldn't be read, so Quadrant started fresh. The unreadable copy is kept on this phone.");

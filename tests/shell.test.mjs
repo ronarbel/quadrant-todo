@@ -1,0 +1,30 @@
+// Guards for the offline app shell: the version shown in Settings must match
+// the service worker's cache, and every shipped file must be precached.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { APP_VERSION } from '../src/logic.js';
+
+const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8');
+const ls = d => readdirSync(new URL(d, root)).filter(f => !f.startsWith('.')).map(f => d + f);
+const sw = read('sw.js');
+const SHELL = JSON.parse(sw.match(/const SHELL = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"'));
+
+test('CACHE_VERSION matches the version shown in Settings', () => {
+  assert.equal(sw.match(/const CACHE_VERSION = '([^']+)';/)[1], APP_VERSION);
+});
+test('SHELL lists exactly the shipped files, and they exist', () => {
+  assert.deepEqual([...SHELL].sort(), ['./', 'index.html', 'styles.css', 'manifest.webmanifest', ...ls('src/'), ...ls('icons/')].sort());
+  for (const p of SHELL) if (p !== './') assert.ok(existsSync(new URL(p, root)), p);
+});
+test('manifest is standalone with relative URLs and both icons', () => {
+  const m = JSON.parse(read('manifest.webmanifest'));
+  assert.deepEqual([m.name, m.short_name, m.start_url, m.scope, m.display, m.orientation], ['Quadrant', 'Quadrant', './', './', 'standalone', 'portrait']);
+  assert.deepEqual(m.icons.map(i => [i.src, i.sizes, i.type]), [['icons/icon-192.png', '192x192', 'image/png'], ['icons/icon-512.png', '512x512', 'image/png']]);
+});
+test('index.html links are relative and the head matches SPEC §9', () => {
+  const h = read('index.html');
+  for (const s of ['viewport-fit=cover', '<link rel="manifest" href="manifest.webmanifest">', '<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">',
+    '<meta name="apple-mobile-web-app-title" content="Quadrant">', '<script type="module" src="src/main.js"></script>']) assert.ok(h.includes(s), s);
+  assert.ok(!/(href|src)="\//.test(h), 'no root-relative URLs');
+});
