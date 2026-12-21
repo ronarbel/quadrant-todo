@@ -1,0 +1,1 @@
+{"type":"module","private":true,"scripts":{"test":"TZ=America/Los_Angeles node --test tests/*.test.mjs"}}
