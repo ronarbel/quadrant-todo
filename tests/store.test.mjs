@@ -18,13 +18,27 @@ test('a missing settings object loads the defaults', () => {
   const s = new MemStorage({ [STORAGE_KEY]: JSON.stringify({ schemaVersion: 1, items: [] }) });
   assert.deepEqual(loadState(s, NOW).state.settings, { nowWindowDays: 1, importantMin: 6 });
 });
-test('corrupt JSON is copied aside and never overwritten', () => {
+test('corrupt JSON is copied aside byte for byte before anything replaces it', () => {
   const s = new MemStorage({ [STORAGE_KEY]: '{not json' });
   const { state, quarantinedKey } = loadState(s, NOW);
   assert.equal(quarantinedKey, 'quadrant-todo.corrupt-2026-12-21T20:50:00.000Z');
   assert.equal(s.getItem(quarantinedKey), '{not json');
-  assert.equal(s.getItem(STORAGE_KEY), '{not json');
   assert.deepEqual(state, emptyState());
+});
+// Review fix: SPEC §5 asks for a one-time alert, and repeat launches must not pile up copies.
+test('the quarantine happens once: the next launch loads cleanly', () => {
+  const s = new MemStorage({ [STORAGE_KEY]: '{not json' });
+  loadState(s, NOW);
+  assert.deepEqual(loadState(s, '2026-12-22T08:00:00.000Z'), { state: emptyState(), quarantinedKey: null });
+  assert.equal([...s.m.keys()].filter(k => k.includes('.corrupt-')).length, 1);
+});
+test('a full storage during quarantine does not crash the load', () => {
+  const full = { getItem: () => '{not json', setItem() { throw new Error('QuotaExceededError'); } };
+  assert.deepEqual(loadState(full, NOW).state, emptyState());
+});
+test('every item the sheet can save loads back', () => {
+  const name = 'a'.repeat(98) + '\u{1F600}'; // 100 code units
+  assert.equal(parseState(blob({ items: [item({ name })] })).ok, true);
 });
 test('data that fails validation is quarantined too', () => {
   const s = new MemStorage({ [STORAGE_KEY]: blob({ items: [item({ importance: 11 })] }) });

@@ -1,6 +1,8 @@
 // Boot: owns the state, the clock and the refresh triggers.
 
-import { APP_VERSION, SETTINGS_LIMITS, createClock, devOverrideAllowed, msUntilNextLocalMidnight, purgeExpiredDone } from './logic.js';
+import {
+  APP_VERSION, SETTINGS_LIMITS, createClock, devOverrideAllowed, msUntilNextLocalMidnight, purgeExpiredDone, validateItemFields,
+} from './logic.js';
 import { loadState, saveState } from './store.js';
 import { initUI } from './ui.js';
 
@@ -21,14 +23,16 @@ function commit() {
 }
 
 const actions = {
+  // Never store fields the loader would reject (that would wipe the list on the next launch).
   addItem({ name, dueDate, importance }) {
+    if (validateItemFields({ name, dueDate, importance })) return;
     const now = stamp();
     state.items.push({ id: crypto.randomUUID(), name: name.trim(), dueDate, importance, createdAt: now, updatedAt: now, completedAt: null });
     commit();
   },
   updateItem(id, { name, dueDate, importance }) {
     const it = find(id);
-    if (!it) return;
+    if (!it || validateItemFields({ name, dueDate, importance })) return;
     Object.assign(it, { name: name.trim(), dueDate, importance, updatedAt: stamp() });
     commit();
   },

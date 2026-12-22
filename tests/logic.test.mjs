@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DAY_MS, DEFAULT_SETTINGS, toLocalDateString, parseLocalDate, addDays, daysUntil, isValidDateString, quadrantOf, createClock, devOverrideAllowed,
+import { DAY_MS, DEFAULT_SETTINGS, toLocalDateString, parseLocalDate, addDays, daysUntil, isValidDateString, quadrantOf, createClock, devOverrideAllowed, validateItemFields, clampName,
   compactDueLabel, longDueLabel, formatHeaderDate, anchorText, nudgeText, axisLabels, settingsCopy, importPrompt,
   sortForBox, sortForList, sortDone, purgeExpiredDone, daysUntilDelete, doneLabel, msUntilNextLocalMidnight } from '../src/logic.js';
 
@@ -180,4 +180,19 @@ test('the ?today= override is honored only on a local dev server', () => {
   assert.equal(devOverrideAllowed('127.0.0.1'), true);
   assert.equal(devOverrideAllowed('ronarbel.github.io'), false);
   assert.equal(devOverrideAllowed(''), false);
+});
+
+// Review fix: the sheet must never save fields the loader would reject.
+test('validateItemFields accepts what the loader accepts and nothing else', () => {
+  const ok = { name: 'Renew passport', dueDate: '2026-12-23', importance: 8 };
+  assert.equal(validateItemFields(ok), null);
+  assert.equal(validateItemFields({ ...ok, name: 'a'.repeat(98) + '\u{1F600}' }), null); // exactly 100 code units
+  for (const bad of [{ name: '   ' }, { name: 'x'.repeat(101) }, { name: '\u{1F600}'.repeat(51) }, { dueDate: '0026-12-21' }, { dueDate: '' }, { importance: 11 }, { importance: 5.5 }])
+    assert.notEqual(validateItemFields({ ...ok, ...bad }), null, JSON.stringify(bad));
+});
+test('clampName keeps a name within 100 code units without splitting an emoji', () => {
+  assert.equal(clampName('short'), 'short');
+  assert.equal(clampName('x'.repeat(120)).length, 100);
+  assert.equal(clampName('a'.repeat(99) + '\u{1F600}'), 'a'.repeat(99));
+  assert.equal(clampName('a'.repeat(98) + '\u{1F600}'), 'a'.repeat(98) + '\u{1F600}');
 });

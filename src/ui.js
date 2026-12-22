@@ -4,6 +4,7 @@
 import {
   QUADRANT_NAMES, quadrantOf, sortForBox, sortForList, sortDone, compactDueLabel, longDueLabel, doneLabel,
   axisLabels, formatHeaderDate, anchorText, nudgeText, isValidDateString, SETTINGS_LIMITS, settingsCopy, importPrompt,
+  validateItemFields, clampName,
 } from './logic.js';
 import { exportJson, parseState, backupFileName } from './store.js';
 
@@ -258,9 +259,21 @@ export function initUI(app) {
     const nudge = nudgeText(items, { editingId: draft.id, importance, settings });
     $('nudge').hidden = !nudge;
     $('nudge').textContent = nudge || '';
-    $('ssave').disabled = !$('fn').value.trim() || !due;
+    $('ssave').disabled = validateItemFields({ name: $('fn').value, dueDate: due, importance }) !== null;
   }
 
+  // Clamp before anything else reads the value: browsers disagree on how
+  // maxlength counts emoji, and the loader counts code units.
+  $('fn').addEventListener('input', () => {
+    const v = $('fn').value, c = clampName(v);
+    if (c !== v) $('fn').value = c;
+  });
+  // Return closes the keyboard; saving is the Save button's job.
+  $('fn').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    $('fn').blur();
+  });
   for (const id of ['fn', 'fd', 'fi']) {
     $(id).addEventListener('input', updateSheet);
     $(id).addEventListener('change', updateSheet);

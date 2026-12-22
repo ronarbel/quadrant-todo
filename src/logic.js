@@ -39,6 +39,29 @@ export function isValidDateString(s) {
   return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && toLocalDateString(parseLocalDate(s)) === s;
 }
 
+// ---- Item fields ---------------------------------------------------------
+// One rule for what a saveable item is, shared by the sheet, the actions and
+// the loader, so the app can never save something it then refuses to load.
+
+export const NAME_MAX = 100; // UTF-16 code units, which is what String#length counts
+
+export function validateItemFields({ name, dueDate, importance }) {
+  const trimmed = typeof name === 'string' ? name.trim() : '';
+  if (trimmed.length < 1 || trimmed.length > NAME_MAX) return `name must be 1–${NAME_MAX} characters`;
+  if (!isValidDateString(dueDate)) return 'bad dueDate';
+  if (!Number.isInteger(importance) || importance < 1 || importance > 10) return 'importance must be 1–10';
+  return null;
+}
+
+// Cuts a name to NAME_MAX code units without leaving half of an emoji behind.
+// (Browsers disagree on how `maxlength` counts emoji, so the field is clamped too.)
+export function clampName(s) {
+  if (s.length <= NAME_MAX) return s;
+  const cut = s.slice(0, NAME_MAX);
+  const last = cut.charCodeAt(cut.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
+}
+
 // ---- Quadrants -----------------------------------------------------------
 
 export function quadrantOf(item, today, { nowWindowDays, importantMin }) {

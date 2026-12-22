@@ -2,7 +2,7 @@
 // Storage is passed in (localStorage in the app, a fake in tests), so this
 // module never touches `window`.
 
-import { DEFAULT_SETTINGS, SETTINGS_LIMITS, isValidDateString } from './logic.js';
+import { DEFAULT_SETTINGS, SETTINGS_LIMITS, validateItemFields } from './logic.js';
 
 export const STORAGE_KEY = 'quadrant-todo';
 
@@ -31,14 +31,11 @@ function parseItem(raw, n) {
   if (!isObject(raw)) fail('not an object');
   const { id, name, dueDate, importance, createdAt, updatedAt, completedAt } = raw;
   if (typeof id !== 'string' || id === '') fail('bad id');
-  if (typeof name !== 'string') fail('bad name');
-  const trimmed = name.trim();
-  if (trimmed.length < 1 || trimmed.length > 100) fail('name must be 1–100 characters');
-  if (!isValidDateString(dueDate)) fail('bad dueDate');
-  if (!inRange(importance, [1, 10])) fail('importance must be 1–10');
+  const problem = validateItemFields({ name, dueDate, importance });
+  if (problem) fail(problem);
   if (!isTimestamp(createdAt) || !isTimestamp(updatedAt)) fail('bad timestamps');
   if (completedAt !== null && !isTimestamp(completedAt)) fail('bad completedAt');
-  return { id, name: trimmed, dueDate, importance, createdAt, updatedAt, completedAt };
+  return { id, name: name.trim(), dueDate, importance, createdAt, updatedAt, completedAt };
 }
 
 export function parseState(json) {
@@ -61,9 +58,14 @@ export function loadState(storage, nowIso) {
   if (raw === null) return { state: emptyState(), quarantinedKey: null };
   const parsed = parseState(raw);
   if (parsed.ok) return { state: parsed.state, quarantinedKey: null };
-  // Keep the unreadable copy, never overwrite it, and start empty.
+  // Copy the unreadable data aside first. Only once that copy exists, replace
+  // the main key with an empty state, so the alert shows once and repeat
+  // launches don't pile up copies. If storage is full, leave everything as is.
   const quarantinedKey = `${STORAGE_KEY}.corrupt-${nowIso}`;
-  storage.setItem(quarantinedKey, raw);
+  try {
+    storage.setItem(quarantinedKey, raw);
+    storage.setItem(STORAGE_KEY, JSON.stringify(emptyState()));
+  } catch { /* nothing more we can safely do */ }
   return { state: emptyState(), quarantinedKey };
 }
 
