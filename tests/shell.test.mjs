@@ -28,3 +28,9 @@ test('index.html links are relative and the head matches SPEC §9', () => {
     '<meta name="apple-mobile-web-app-title" content="Quadrant">', '<script type="module" src="src/main.js"></script>']) assert.ok(h.includes(s), s);
   assert.ok(!/(href|src)="\//.test(h), 'no root-relative URLs');
 });
+// The "Update ready" banner asks the waiting service worker to take over.
+// The waiting one is always the newer sw.js, so every version must keep this.
+test('sw.js switches over when the page asks, and only then', () => {
+  assert.match(sw, /addEventListener\('message', event => \{\s*if \(event\.data === 'skip-waiting'\) self\.skipWaiting\(\);/);
+  assert.equal(sw.match(/skipWaiting\(/g).length, 1, 'skipWaiting only in the message handler');
+});

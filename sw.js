@@ -1,9 +1,10 @@
 // Offline app shell. Each CACHE_VERSION downloads a complete, fresh copy of
 // the app and serves only that copy, so an update lands all at once.
 // Bump CACHE_VERSION (and APP_VERSION in src/logic.js) whenever a shipped
-// file changes. New code then shows up on the second launch after a push.
+// file changes. A new version installs in the background and waits: tapping
+// "Update ready" switches to it, or it takes over the next time the app starts.
 
-const CACHE_VERSION = 'quadrant-v1';
+const CACHE_VERSION = 'quadrant-v2';
 const SHELL = [
   './',
   'index.html',
@@ -25,6 +26,12 @@ self.addEventListener('install', event => {
       if (!res.ok) throw new Error(`${url}: ${res.status}`);
       return cache.put(url, res);
     })))));
+});
+
+// Sent by the "Update ready" banner. This worker has already cached every
+// file, so switching now still swaps the whole app at once.
+self.addEventListener('message', event => {
+  if (event.data === 'skip-waiting') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {

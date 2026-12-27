@@ -2,10 +2,13 @@
 // No DOM access here, so `npm test` can run all of it in Node.
 
 export const DAY_MS = 86_400_000;
-export const DEFAULT_SETTINGS = { nowWindowDays: 1, importantMin: 6 };
-export const SETTINGS_LIMITS = { nowWindowDays: [0, 14], importantMin: [2, 10] };
-export const DONE_RETENTION_DAYS = 7;
-export const APP_VERSION = 'quadrant-v1'; // must equal CACHE_VERSION in sw.js
+export const DEFAULT_SETTINGS = { nowWindowDays: 1, importantMin: 6, doneRetentionDays: 7 };
+export const SETTINGS_LIMITS = { nowWindowDays: [0, 14], importantMin: [2, 10], doneRetentionDays: [1, 30] };
+// The Settings stepper for "Keep done items" moves along these values.
+// 30 days keeps storage small: even 30 check-offs a day is ~900 done items,
+// about a tenth of Safari's 5 MB storage limit.
+export const RETENTION_STEPS = [1, 2, 3, 5, 7, 10, 14, 21, 30];
+export const APP_VERSION = 'quadrant-v2'; // must equal CACHE_VERSION in sw.js
 export const QUADRANT_NAMES = ['', 'Do now', 'Plan', 'Squeeze in', 'Someday'];
 
 // ---- Dates ---------------------------------------------------------------
@@ -150,14 +153,26 @@ export function axisLabels({ nowWindowDays: w, importantMin: t }) {
   };
 }
 
-export function settingsCopy({ nowWindowDays: w, importantMin: t }) {
+export function settingsCopy({ nowWindowDays: w, importantMin: t, doneRetentionDays: k }) {
   const { top, bottom } = axisLabels({ nowWindowDays: w, importantMin: t });
   return {
     windowValue: w === 0 ? 'Today only' : `Today + ${plural(w, 'day')}`,
     windowHelp: `Due in ${w + 1} or more days goes to Later.`,
     thresholdValue: `${t} and up is important`,
     thresholdHelp: `Top row: ${top} · Bottom row: ${bottom}`,
+    retentionValue: plural(k, 'day'),
+    retentionHelp: `Done items delete themselves ${plural(k, 'day')} after you check them off.`,
   };
+}
+
+export function stepRetention(days, dir) {
+  const next = dir > 0 ? RETENTION_STEPS.find(s => s > days) : RETENTION_STEPS.findLast(s => s < days);
+  return next ?? days;
+}
+
+export function shortenRetentionPrompt(count, days) {
+  const they = count === 1 ? 'It was' : 'They were';
+  return `Delete ${plural(count, 'done item')} now? ${they} checked off more than ${plural(days, 'day')} ago.`;
 }
 
 export function importPrompt(currentCount, backupCount) {
@@ -176,18 +191,20 @@ export const sortDone = items => [...items].sort((a, b) => Date.parse(b.complete
 
 // ---- Done items ----------------------------------------------------------
 
-export function purgeExpiredDone(items, now = new Date()) {
-  const cutoff = now.getTime() - DONE_RETENTION_DAYS * DAY_MS;
+const DEFAULT_RETENTION = DEFAULT_SETTINGS.doneRetentionDays;
+
+export function purgeExpiredDone(items, now = new Date(), retentionDays = DEFAULT_RETENTION) {
+  const cutoff = now.getTime() - retentionDays * DAY_MS;
   return items.filter(i => !i.completedAt || Date.parse(i.completedAt) > cutoff);
 }
 
-export function daysUntilDelete(completedAt, now) {
-  return Math.max(1, Math.ceil((Date.parse(completedAt) + DONE_RETENTION_DAYS * DAY_MS - now.getTime()) / DAY_MS));
+export function daysUntilDelete(completedAt, now, retentionDays = DEFAULT_RETENTION) {
+  return Math.max(1, Math.ceil((Date.parse(completedAt) + retentionDays * DAY_MS - now.getTime()) / DAY_MS));
 }
 
-export function doneLabel(completedAt, now, locale) {
+export function doneLabel(completedAt, now, retentionDays = DEFAULT_RETENTION, locale = undefined) {
   const day = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(new Date(completedAt));
-  return `Done ${day} · deletes in ${plural(daysUntilDelete(completedAt, now), 'day')}`;
+  return `Done ${day} · deletes in ${plural(daysUntilDelete(completedAt, now, retentionDays), 'day')}`;
 }
 
 // ---- Midnight ------------------------------------------------------------

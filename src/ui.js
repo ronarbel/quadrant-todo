@@ -4,7 +4,7 @@
 import {
   QUADRANT_NAMES, quadrantOf, sortForBox, sortForList, sortDone, compactDueLabel, longDueLabel, doneLabel,
   axisLabels, formatHeaderDate, anchorText, nudgeText, isValidDateString, SETTINGS_LIMITS, settingsCopy, importPrompt,
-  validateItemFields, clampName,
+  validateItemFields, clampName, stepRetention, shortenRetentionPrompt, purgeExpiredDone,
 } from './logic.js';
 import { exportJson, parseState, backupFileName } from './store.js';
 
@@ -80,9 +80,9 @@ export function initUI(app) {
       el('button', { type: 'button', class: 'ed', 'data-act': 'edit', 'aria-label': `Edit ${item.name}`, html: PEN }));
   }
 
-  function doneRow(item, now) {
+  function doneRow(item, now, retentionDays) {
     return el('div', { class: 'lr dn', 'data-id': item.id },
-      el('div', { class: 'lt' }, el('div', { class: 'nm', text: item.name }), el('div', { class: 'sub', text: doneLabel(item.completedAt, now) })),
+      el('div', { class: 'lt' }, el('div', { class: 'nm', text: item.name }), el('div', { class: 'sub', text: doneLabel(item.completedAt, now, retentionDays) })),
       el('button', { type: 'button', class: 'tbtn', 'data-act': 'restore', 'aria-label': `Restore ${item.name}`, text: 'Restore' }),
       el('button', { type: 'button', class: 'tbtn red', 'data-act': 'del', 'aria-label': `Delete ${item.name}`, text: 'Delete' }));
   }
@@ -100,8 +100,9 @@ export function initUI(app) {
     $('dtog').setAttribute('aria-expanded', doneOpen);
     $('dl').hidden = !doneOpen;
     $('dl').replaceChildren(...(done.length
-      ? done.map(i => doneRow(i, now))
+      ? done.map(i => doneRow(i, now, settings.doneRetentionDays))
       : [el('p', { class: 'empty', text: 'Nothing done yet.' })]));
+    $('dfoot').textContent = settingsCopy(settings).retentionHelp;
   }
 
   $('dtog').addEventListener('click', () => { doneOpen = !doneOpen; renderList(); });
@@ -121,11 +122,25 @@ export function initUI(app) {
     $('wh').textContent = copy.windowHelp;
     $('tv').textContent = copy.thresholdValue;
     $('th').textContent = copy.thresholdHelp;
-    const [wLo, wHi] = SETTINGS_LIMITS.nowWindowDays, [tLo, tHi] = SETTINGS_LIMITS.importantMin;
+    $('kv').textContent = copy.retentionValue;
+    $('kh').textContent = copy.retentionHelp;
+    const [wLo, wHi] = SETTINGS_LIMITS.nowWindowDays, [tLo, tHi] = SETTINGS_LIMITS.importantMin, [kLo, kHi] = SETTINGS_LIMITS.doneRetentionDays;
     $('wm').disabled = settings.nowWindowDays <= wLo;
     $('wp').disabled = settings.nowWindowDays >= wHi;
     $('tm').disabled = settings.importantMin <= tLo;
     $('tp').disabled = settings.importantMin >= tHi;
+    $('km').disabled = settings.doneRetentionDays <= kLo;
+    $('kp').disabled = settings.doneRetentionDays >= kHi;
+  }
+
+  // Shortening the window can delete done items on the spot, so ask first
+  // (like iOS does for "Keep Messages"). Lengthening it never deletes anything.
+  async function stepKeepDone(dir) {
+    const { items, settings } = app.getState();
+    const next = stepRetention(settings.doneRetentionDays, dir);
+    const lost = items.length - purgeExpiredDone(items, app.now(), next).length;
+    if (lost && !(await confirmCard(shortenRetentionPrompt(lost, next), { okLabel: 'Delete', danger: true }))) return;
+    app.actions.setSetting('doneRetentionDays', next);
   }
 
   const step = (key, delta) => () => app.actions.setSetting(key, app.getState().settings[key] + delta);
@@ -133,6 +148,8 @@ export function initUI(app) {
   $('wp').addEventListener('click', step('nowWindowDays', 1));
   $('tm').addEventListener('click', step('importantMin', -1));
   $('tp').addEventListener('click', step('importantMin', 1));
+  $('km').addEventListener('click', () => stepKeepDone(-1));
+  $('kp').addEventListener('click', () => stepKeepDone(1));
   $('gear').addEventListener('click', () => { renderSettings(); openDialog(setDialog); });
   $('sdone').addEventListener('click', () => closeDialog(setDialog));
   setDialog.addEventListener('cancel', e => { e.preventDefault(); closeDialog(setDialog); });
@@ -332,6 +349,12 @@ export function initUI(app) {
   $('tq').addEventListener('click', () => { tab = 'q'; renderTabs(); });
   $('tl').addEventListener('click', () => { tab = 'l'; renderTabs(); });
 
-  return { render, notice };
+  // Shown when a new version is downloaded and waiting. Safe to call twice.
+  function showUpdate(onTap) {
+    $('upd').onclick = onTap;
+    $('upd').hidden = false;
+  }
+
+  return { render, notice, showUpdate };
 }
 

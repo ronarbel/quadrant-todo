@@ -23,7 +23,10 @@ Don't rename the repo or change the GitHub username. The installed app points at
 
 1. Change the code and bump the version: `CACHE_VERSION` in `sw.js` and `APP_VERSION` in `src/logic.js` must match (`quadrant-v2`, `quadrant-v3`, …). `npm test` fails if they don't.
 2. Push to `main`. GitHub Pages redeploys in a minute or two.
-3. On the phone, open Quadrant, close it and open it again. The first launch downloads the update and the second launch uses it.
+3. On the phone, open Quadrant (or switch back to it). Once the new version has downloaded, a blue **Update ready · Tap to restart** bar appears above the tabs. Tap it. If you don't, the update takes over the next time the app starts from scratch, for example after you swipe it away in the app switcher.
+4. Settings shows the version at the bottom, so you can check which one you're on.
+
+The update bar first appears in v2, so going from v1 to v2 still takes the old routine: swipe the app away, open it, wait a few seconds, then swipe it away and open it again.
 
 ## Working on it locally
 

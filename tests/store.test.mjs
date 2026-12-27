@@ -8,15 +8,23 @@ const item = (o = {}) => ({ id: 'a', name: 'Renew passport', dueDate: '2026-12-2
 const blob = (o = {}) => JSON.stringify({ schemaVersion: 1, settings: { nowWindowDays: 1, importantMin: 6 }, items: [item()], ...o });
 
 test('a missing key starts empty', () => {
-  assert.deepEqual(loadState(new MemStorage(), NOW), { state: { schemaVersion: 1, settings: { nowWindowDays: 1, importantMin: 6 }, items: [] }, quarantinedKey: null });
+  assert.deepEqual(loadState(new MemStorage(), NOW), { state: { schemaVersion: 1, settings: { nowWindowDays: 1, importantMin: 6, doneRetentionDays: 7 }, items: [] }, quarantinedKey: null });
 });
 test('settings missing importantMin load with the default of 6', () => {
   const s = new MemStorage({ [STORAGE_KEY]: blob({ settings: { nowWindowDays: 3 } }) });
-  assert.deepEqual(loadState(s, NOW).state.settings, { nowWindowDays: 3, importantMin: 6 });
+  assert.deepEqual(loadState(s, NOW).state.settings, { nowWindowDays: 3, importantMin: 6, doneRetentionDays: 7 });
+});
+test('a v1 backup without doneRetentionDays loads with the default of 7', () => {
+  assert.equal(parseState(blob()).state.settings.doneRetentionDays, 7);
+});
+test('doneRetentionDays must be a whole number from 1 to 30', () => {
+  const withDays = d => blob({ settings: { nowWindowDays: 1, importantMin: 6, doneRetentionDays: d } });
+  for (const d of [1, 12, 30]) assert.equal(parseState(withDays(d)).state?.settings.doneRetentionDays, d, String(d));
+  for (const d of [0, 31, 7.5, '7']) assert.equal(parseState(withDays(d)).ok, false, String(d));
 });
 test('a missing settings object loads the defaults', () => {
   const s = new MemStorage({ [STORAGE_KEY]: JSON.stringify({ schemaVersion: 1, items: [] }) });
-  assert.deepEqual(loadState(s, NOW).state.settings, { nowWindowDays: 1, importantMin: 6 });
+  assert.deepEqual(loadState(s, NOW).state.settings, { nowWindowDays: 1, importantMin: 6, doneRetentionDays: 7 });
 });
 test('corrupt JSON is copied aside byte for byte before anything replaces it', () => {
   const s = new MemStorage({ [STORAGE_KEY]: '{not json' });
@@ -66,7 +74,7 @@ test('saveState writes JSON and reports failure', () => {
   assert.equal(saveState(emptyState(), { setItem() { throw new Error('QuotaExceededError'); } }), false);
 });
 test('export round-trips through parseState', () => {
-  const state = { schemaVersion: 1, settings: { nowWindowDays: 3, importantMin: 7 }, items: [item(), item({ id: 'b', completedAt: NOW })] };
+  const state = { schemaVersion: 1, settings: { nowWindowDays: 3, importantMin: 7, doneRetentionDays: 21 }, items: [item(), item({ id: 'b', completedAt: NOW })] };
   assert.deepEqual(parseState(exportJson(state)), { ok: true, state });
 });
 test('backupFileName', () => assert.equal(backupFileName('2026-12-21'), 'quadrant-backup-2026-12-21.json'));

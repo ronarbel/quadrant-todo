@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DAY_MS, DEFAULT_SETTINGS, toLocalDateString, parseLocalDate, addDays, daysUntil, isValidDateString, quadrantOf, createClock, devOverrideAllowed, validateItemFields, clampName,
   compactDueLabel, longDueLabel, formatHeaderDate, anchorText, nudgeText, axisLabels, settingsCopy, importPrompt,
-  sortForBox, sortForList, sortDone, purgeExpiredDone, daysUntilDelete, doneLabel, msUntilNextLocalMidnight } from '../src/logic.js';
+  sortForBox, sortForList, sortDone, purgeExpiredDone, daysUntilDelete, doneLabel, msUntilNextLocalMidnight,
+  SETTINGS_LIMITS, RETENTION_STEPS, stepRetention, shortenRetentionPrompt } from '../src/logic.js';
 
 test('runs in America/Los_Angeles', () => {
   assert.equal(new Date(2026, 11, 21).getTimezoneOffset(), 480);
@@ -132,9 +133,32 @@ test('axisLabels', () => {
   assert.deepEqual(axisLabels({ nowWindowDays: 3, importantMin: 10 }), { soon: 'today + 3d', later: '4+ days', top: '10', bottom: '1–9' });
 });
 test('settingsCopy', () => {
-  assert.deepEqual(settingsCopy(DEFAULT_SETTINGS), { windowValue: 'Today + 1 day', windowHelp: 'Due in 2 or more days goes to Later.', thresholdValue: '6 and up is important', thresholdHelp: 'Top row: 6–10 · Bottom row: 1–5' });
-  assert.deepEqual(settingsCopy({ nowWindowDays: 0, importantMin: 10 }), { windowValue: 'Today only', windowHelp: 'Due in 1 or more days goes to Later.', thresholdValue: '10 and up is important', thresholdHelp: 'Top row: 10 · Bottom row: 1–9' });
-  assert.equal(settingsCopy({ nowWindowDays: 3, importantMin: 6 }).windowValue, 'Today + 3 days');
+  assert.deepEqual(settingsCopy(DEFAULT_SETTINGS), { windowValue: 'Today + 1 day', windowHelp: 'Due in 2 or more days goes to Later.', thresholdValue: '6 and up is important', thresholdHelp: 'Top row: 6–10 · Bottom row: 1–5',
+    retentionValue: '7 days', retentionHelp: 'Done items delete themselves 7 days after you check them off.' });
+  assert.deepEqual(settingsCopy({ nowWindowDays: 0, importantMin: 10, doneRetentionDays: 1 }), { windowValue: 'Today only', windowHelp: 'Due in 1 or more days goes to Later.', thresholdValue: '10 and up is important', thresholdHelp: 'Top row: 10 · Bottom row: 1–9',
+    retentionValue: '1 day', retentionHelp: 'Done items delete themselves 1 day after you check them off.' });
+  assert.equal(settingsCopy({ ...DEFAULT_SETTINGS, nowWindowDays: 3 }).windowValue, 'Today + 3 days');
+});
+test('done retention defaults to 7 days and is limited to 1–30', () => {
+  assert.equal(DEFAULT_SETTINGS.doneRetentionDays, 7);
+  assert.deepEqual(SETTINGS_LIMITS.doneRetentionDays, [1, 30]);
+  assert.deepEqual(RETENTION_STEPS, [1, 2, 3, 5, 7, 10, 14, 21, 30]);
+});
+test('stepRetention moves along the steps and stops at the ends', () => {
+  assert.equal(stepRetention(7, 1), 10);
+  assert.equal(stepRetention(7, -1), 5);
+  assert.equal(stepRetention(30, 1), 30);
+  assert.equal(stepRetention(1, -1), 1);
+});
+test('stepRetention from a value between steps (say, from a backup) goes to the nearest step that way', () => {
+  assert.equal(stepRetention(12, 1), 14);
+  assert.equal(stepRetention(12, -1), 10);
+  assert.equal(stepRetention(4, 1), 5);
+  assert.equal(stepRetention(4, -1), 3);
+});
+test('shortenRetentionPrompt', () => {
+  assert.equal(shortenRetentionPrompt(1, 5), 'Delete 1 done item now? It was checked off more than 5 days ago.');
+  assert.equal(shortenRetentionPrompt(4, 1), 'Delete 4 done items now? They were checked off more than 1 day ago.');
 });
 test('importPrompt', () => {
   assert.equal(importPrompt(13, 2), 'Replace all 13 current items with 2 items from the backup?');
@@ -162,12 +186,26 @@ test('purgeExpiredDone removes at exactly 7 days and keeps 1 s newer', () => {
   const items = [mk('active', 5), mk('exact', 5, iso(now.getTime() - 7 * DAY_MS)), mk('newer', 5, iso(now.getTime() - 7 * DAY_MS + 1000))];
   assert.deepEqual(purgeExpiredDone(items, now).map(i => i.id), ['active', 'newer']);
 });
+test('purgeExpiredDone uses the retention it is given', () => {
+  const now = new Date(2026, 11, 21, 12, 0, 0), iso = ms => new Date(ms).toISOString();
+  const items = [mk('active', 5), mk('d2', 5, iso(now.getTime() - 2 * DAY_MS)), mk('d20', 5, iso(now.getTime() - 20 * DAY_MS)),
+    mk('d30', 5, iso(now.getTime() - 30 * DAY_MS)), mk('d29', 5, iso(now.getTime() - 30 * DAY_MS + 1000))];
+  assert.deepEqual(purgeExpiredDone(items, now, 30).map(i => i.id), ['active', 'd2', 'd20', 'd29']);
+  assert.deepEqual(purgeExpiredDone(items, now, 1).map(i => i.id), ['active']);
+  assert.deepEqual(purgeExpiredDone(items, now, 7).map(i => i.id), ['active', 'd2']);
+});
 test('daysUntilDelete and doneLabel', () => {
   const now = new Date(2026, 11, 21, 12, 0);
-  assert.equal(doneLabel(new Date(2026, 11, 20, 12, 0).toISOString(), now, L), 'Done Dec 20 · deletes in 6 days');
-  assert.equal(daysUntilDelete(now.toISOString(), now), 7);
-  assert.equal(daysUntilDelete(new Date(now.getTime() - 6.5 * DAY_MS).toISOString(), now), 1);
-  assert.equal(doneLabel(new Date(now.getTime() - 7 * DAY_MS + 1000).toISOString(), now, L), 'Done Dec 14 · deletes in 1 day');
+  assert.equal(doneLabel(new Date(2026, 11, 20, 12, 0).toISOString(), now, 7, L), 'Done Dec 20 · deletes in 6 days');
+  assert.equal(daysUntilDelete(now.toISOString(), now, 7), 7);
+  assert.equal(daysUntilDelete(new Date(now.getTime() - 6.5 * DAY_MS).toISOString(), now, 7), 1);
+  assert.equal(doneLabel(new Date(now.getTime() - 7 * DAY_MS + 1000).toISOString(), now, 7, L), 'Done Dec 14 · deletes in 1 day');
+});
+test('daysUntilDelete and doneLabel follow the retention setting', () => {
+  const now = new Date(2026, 11, 21, 12, 0);
+  assert.equal(daysUntilDelete(now.toISOString(), now, 30), 30);
+  assert.equal(doneLabel(new Date(2026, 11, 20, 12, 0).toISOString(), now, 30, L), 'Done Dec 20 · deletes in 29 days');
+  assert.equal(doneLabel(now.toISOString(), now, 1, L), 'Done Dec 21 · deletes in 1 day');
 });
 test('msUntilNextLocalMidnight, including 25- and 23-hour days', () => {
   assert.equal(msUntilNextLocalMidnight(new Date(2026, 11, 21, 23, 59, 0)), 60_000);

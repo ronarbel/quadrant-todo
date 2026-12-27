@@ -40,6 +40,21 @@ A personal iPhone to-do app that sorts items into Pausch's four-quadrant grid by
 6. **`?today=` shifts the clock too.** "Now" moves by the same number of days, so purge and "deletes in N days" can be tested. Anything done in an override session is saved for real, which is fine on a desktop browser.
 7. **Dark mode uses `@media (prefers-color-scheme: dark)` custom properties**, not the mockup's `light-dark()`, which needs a newer iOS than the 16.4 target.
 
+## Changes agreed on 2026-12-26 (v2)
+
+8. **"Update ready" bar (amends change 1).**
+   - The page watches for a new service worker that has finished installing and is waiting. It checks on every launch and every time the app comes back to the foreground, because iOS resumes Home Screen apps without reloading them.
+   - When one is waiting, a blue **Update ready · Tap to restart** bar appears above the tab bar. It never shows on the very first install.
+   - Tapping it sends `skip-waiting` to the waiting worker, which has already cached the whole new version. The page reloads once the new worker takes control, so the switch is still all at once.
+   - If you never tap it, nothing changes from before: the new version takes over on the next cold start.
+   - `skipWaiting` is called only from that message handler.
+9. **Done retention is a setting (replaces SPEC.md's `DONE_RETENTION_DAYS = 7`).**
+   - It's stored as `settings.doneRetentionDays`, an integer from 1 to 30 with a default of 7. A stored blob or backup without it gets 7 on load, as SPEC.md §5 already says for missing settings keys.
+   - In Settings, **Keep done items** is a stepper over 1, 2, 3, 5, 7, 10, 14, 21 and 30 days. A value between those steps, such as 12 from a backup, moves to the nearest step in the direction tapped.
+   - Done-row labels ("deletes in N days") and the Done footnote follow the setting.
+   - Shortening the window asks first if any done items would be deleted ("Delete N done items now?"). Cancel keeps the old value. Lengthening it never asks. This matches iOS's own "Keep Messages" setting.
+   - **Why 30 days is the ceiling:** storage. The purge runs on every launch, resume and midnight, so stored data never grows past the window. At 30 check-offs a day, a 30-day window holds about 900 done items, around 0.5 MB or a tenth of Safari's 5 MB per-site limit. A full year at that pace would be about 3.5–4.6 MB, close enough to the limit that saves could fail. With 960 items the app still opens the Done list in about 50 ms in desktop Chrome.
+
 ## Left to the builder
 
 The exact sheet animation with `<dialog>`, the icon rendering details (an opaque background, because iOS turns transparency black), the status-bar style, validation details for imports (such as duplicate ids and unknown fields) and anything else not covered here or in SPEC.md. Check these on the device in milestone 7.
