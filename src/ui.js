@@ -254,7 +254,7 @@ export function initUI(app) {
   }
 
   // ---- Dialog helpers: sheets slide up and down, the confirm card doesn't ----
-  // inPlace: no slide up; the sheet fades in where it ends up.
+  // inPlace: no slide up; the sheet appears where it ends up.
   function openDialog(d, { inPlace = false } = {}) {
     clearTimeout(d.closeTimer);
     d.classList.toggle('inplace', inPlace);

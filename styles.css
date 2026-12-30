@@ -185,10 +185,10 @@ dialog::backdrop { background: rgba(0, 0, 0, .38); }
 }
 .sh[open] { display: flex; flex-direction: column; }
 .sh.on { transform: none; }
-/* New to-do appears in place with a quick fade instead of sliding up, so Name
-   is already where it stays when it gets focus (and iOS doesn't scroll to it). */
-.sh.inplace { transform: none; opacity: 0; transition: opacity .15s; }
-.sh.inplace.on { opacity: 1; }
+/* New to-do appears in place, at once and fully visible, instead of sliding
+   up: Name is already where it stays when it gets focus, so iOS doesn't
+   scroll to it, and isn't transparent, so iOS shows its cursor. */
+.sh.inplace { transform: none; transition: none; }
 .sh > form { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .shh {
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; flex: none;

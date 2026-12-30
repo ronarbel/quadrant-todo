@@ -90,12 +90,14 @@ A personal iPhone to-do app that sorts items into Pausch's four-quadrant grid by
     - Version 1 data (app v1–v4, and their backup files) still loads. It's checked against the old rules (importance 1–10, threshold 2–10) and converted on the way in.
     - Each rating becomes `Math.round(old / 2)`, raised to at least 4 if it was at or above the old threshold, or capped at 3 if it wasn't. The threshold becomes 4, so every item keeps its row and quadrant. With the old default of 6: 1–2 → 1, 3–4 → 2, 5 → 3, 6–8 → 4, 9–10 → 5.
     - Nothing else changes: ids, names, dates, timestamps, the done state, the order and the other settings.
-    - On the first v5 launch, the original text is copied once to `quadrant-todo.before-1to5` before the converted data is saved. The copy is never overwritten. If storage is full, nothing is replaced and the conversion runs again on the next launch.
+    - On the first v5 launch, the original text is copied once to `quadrant-todo.before-1to5` before the converted data is saved. The copy is never overwritten. If storage is too full for the copy, the launch replaces nothing, but the next save in that session writes the converted data without a copy. No item is lost either way; only the safety copy is missing. That takes about 2.5 MB of data.
     - Exports are version 2. App v4 and earlier can't read them, so going back to v4 would need a reverse conversion.
 15. **New to-do opens at the top.**
     - The cause: iOS raises the keyboard only if focus happens inside the tap. Name was being focused while the sheet was still off-screen, mid-slide, so iOS scrolled the screen down to it.
-    - Now the New to-do sheet appears in place with a short fade, and Name is focused with `preventScroll`. The Edit sheet still slides up. Every sheet slides down to close, and the sheet's own scroll is reset to the top each time it opens.
+    - Now the New to-do sheet appears in place at once and fully visible (no fade: iOS hides the cursor in a transparent field), and Name is focused with `preventScroll`. The Edit sheet still slides up. Every sheet slides down to close, and the sheet's own scroll is reset to the top each time it opens.
     - Backstop: if the keyboard still scrolls the page while Name has focus, the page scrolls back to the top.
+
+16. **Each new version downloads under a version-specific URL.** The install fetches every file as `<file>?v=<CACHE_VERSION>` and stores it under its plain name. GitHub Pages' CDN can keep serving an old file for minutes after a push, even to `cache: 'reload'`, and an old `store.js` next to the new `logic.js` would set the saved list aside. A versioned URL is one the CDN has never cached. The install also refuses a `logic.js` that doesn't carry its own version, and tries again later.
 
 ## Left to the builder
 

@@ -34,3 +34,11 @@ test('sw.js switches over when the page asks, and only then', () => {
   assert.match(sw, /addEventListener\('message', event => \{\s*if \(event\.data === 'skip-waiting'\) self\.skipWaiting\(\);/);
   assert.equal(sw.match(/skipWaiting\(/g).length, 1, 'skipWaiting only in the message handler');
 });
+// GitHub Pages' CDN can serve an old file for minutes after a push, even to
+// cache: 'reload'. Fetching each file under a URL unique to this version
+// (a CDN miss) keeps an old store.js from mixing into a new version.
+test('install fetches every file under a version-specific URL and checks logic.js', () => {
+  assert.match(sw, /fetch\(new Request\(`\$\{url\}\?v=\$\{CACHE_VERSION\}`, \{ cache: 'reload' \}\)\)/);
+  assert.match(sw, /cache\.put\(url, res\)/, 'stored under the plain name the page asks for');
+  assert.match(sw, /url === 'src\/logic\.js'[\s\S]*?includes\(`'\$\{CACHE_VERSION\}'`\)/, 'logic.js must carry this version');
+});

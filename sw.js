@@ -21,10 +21,15 @@ const SHELL = [
 ];
 
 self.addEventListener('install', event => {
-  // cache: 'reload' skips the browser's HTTP cache (GitHub Pages allows 10 minutes).
+  // cache: 'reload' skips the phone's HTTP cache, but GitHub Pages' CDN can
+  // still hand out an old file for minutes after a push. A URL unique to this
+  // version is one the CDN has never cached, so every file is the new one.
+  // Each is stored under its plain name, which is what the page asks for.
+  // If logic.js still isn't this version, the install fails and retries later.
   event.waitUntil(caches.open(CACHE_VERSION).then(cache => Promise.all(SHELL.map(url =>
-    fetch(new Request(url, { cache: 'reload' })).then(res => {
+    fetch(new Request(`${url}?v=${CACHE_VERSION}`, { cache: 'reload' })).then(async res => {
       if (!res.ok) throw new Error(`${url}: ${res.status}`);
+      if (url === 'src/logic.js' && !(await res.clone().text()).includes(`'${CACHE_VERSION}'`)) throw new Error(`${url} is not ${CACHE_VERSION}`);
       return cache.put(url, res);
     })))));
 });
