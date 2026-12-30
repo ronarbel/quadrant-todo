@@ -2,13 +2,15 @@
 // through `app.actions`. Item names always go in with textContent.
 
 import {
-  QUADRANT_NAMES, quadrantOf, sortForBox, sortForList, sortDone, compactDueLabel, longDueLabel, doneLabel,
+  QUADRANT_NAMES, quadrantOf, sortForBox, sortDone, compactDueLabel, longDueLabel, doneLabel,
   axisLabels, formatHeaderDate, anchorText, nudgeText, isValidDateString, SETTINGS_LIMITS, settingsCopy, importPrompt,
-  validateItemFields, clampName, stepRetention, shortenRetentionPrompt, purgeExpiredDone,
+  validateItemFields, clampName, stepRetention, shortenRetentionPrompt, purgeExpiredDone, cardSubtitle,
 } from './logic.js';
 import { exportJson, parseState, backupFileName } from './store.js';
+import { enableReorder } from './drag.js';
 
 const TICK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const GRIP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
 const PEN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 const FADE_MS = 240;
 const SHEET_MS = 280;
@@ -30,7 +32,15 @@ function el(tag, props = {}, ...children) {
 }
 
 export function initUI(app) {
-  let tab = 'q';
+  let tab = 'q'; // 'q' Quadrant, 'c' Cards, 'l' List. The app always opens on Quadrant.
+
+  function activeByQuadrant() {
+    const { items, settings } = app.getState();
+    const today = app.today();
+    const groups = { 1: [], 2: [], 3: [], 4: [] };
+    for (const i of items) if (!i.completedAt) groups[quadrantOf(i, today, settings)].push(i);
+    return groups;
+  }
 
   // ---- Quadrant view ----
   function boxRow(item, today) {
@@ -48,10 +58,9 @@ export function initUI(app) {
   const setAxis = (id, bold, rest) => $(id).replaceChildren(el('b', { text: bold }), ` · ${rest}`);
 
   function renderQuadrant() {
-    const { items, settings } = app.getState();
+    const { settings } = app.getState();
     const today = app.today();
-    const groups = { 1: [], 2: [], 3: [], 4: [] };
-    for (const i of items) if (!i.completedAt) groups[quadrantOf(i, today, settings)].push(i);
+    const groups = activeByQuadrant();
     for (const q of [1, 2, 3, 4]) {
       const box = $(`b${q}`), list = sortForBox(groups[q]);
       box.querySelector('.ct').textContent = list.length;
@@ -66,18 +75,20 @@ export function initUI(app) {
     setAxis('rl2', 'Less important', ax.bottom);
   }
 
-  // ---- List view ----
+  // ---- List view (also the row style of the Cards view) ----
   let doneOpen = false;
 
-  function listRow(item, today, settings) {
+  function listRow(item, today, settings, { grip = false } = {}) {
     const due = longDueLabel(item.dueDate, today);
-    return el('div', { class: `lr q${quadrantOf(item, today, settings)}`, 'data-id': item.id },
+    const row = el('div', { class: `lr q${quadrantOf(item, today, settings)}`, 'data-id': item.id },
       el('button', { type: 'button', class: 'ck', 'data-act': 'done', 'aria-label': `Mark ${item.name} done`, html: TICK }),
       el('div', { class: 'lt' },
         el('div', { class: 'nm', 'data-act': 'edit', text: item.name }),
         el('div', { class: 'sub' }, el('i', { class: 'dot', 'aria-hidden': 'true' }), el('span', { class: due.late ? 'late' : '', text: due.text }))),
       el('span', { class: 'imp', 'aria-label': `Importance ${item.importance}`, text: String(item.importance) }),
       el('button', { type: 'button', class: 'ed', 'data-act': 'edit', 'aria-label': `Edit ${item.name}`, html: PEN }));
+    if (grip) row.append(el('button', { type: 'button', class: 'gr', tabindex: '-1', 'aria-label': `Drag to reorder ${item.name}`, html: GRIP }));
+    return row;
   }
 
   function doneRow(item, now, retentionDays) {
@@ -90,12 +101,12 @@ export function initUI(app) {
   function renderList() {
     const { items, settings } = app.getState();
     const today = app.today(), now = app.now();
-    const active = sortForList(items.filter(i => !i.completedAt));
+    const active = items.filter(i => !i.completedAt); // the List keeps your order: the order of the items array
     const done = sortDone(items.filter(i => i.completedAt));
     $('acn').textContent = active.length;
     $('dcn').textContent = done.length;
     $('al').replaceChildren(...(active.length
-      ? active.map(i => listRow(i, today, settings))
+      ? active.map(i => listRow(i, today, settings, { grip: true }))
       : [el('p', { class: 'empty', text: 'No to-dos yet. Tap + to add one.' })]));
     $('dtog').setAttribute('aria-expanded', doneOpen);
     $('dl').hidden = !doneOpen;
@@ -106,6 +117,38 @@ export function initUI(app) {
   }
 
   $('dtog').addEventListener('click', () => { doneOpen = !doneOpen; renderList(); });
+  enableReorder($('al'), { scroller: $('vl'), onMove: (id, beforeId) => app.actions.moveItem(id, beforeId) });
+
+  // ---- Cards view: one quadrant per card, swiped sideways ----
+  const cards = $('cards'), dots = [...$('dots').children];
+
+  function renderCards() {
+    const { settings } = app.getState();
+    const today = app.today();
+    const groups = activeByQuadrant();
+    for (const q of [1, 2, 3, 4]) {
+      const card = $(`c${q}`), list = sortForBox(groups[q]);
+      card.querySelector('.ct').textContent = list.length;
+      card.querySelector('.csub').textContent = cardSubtitle(q, settings);
+      card.querySelector('.cls').replaceChildren(...(list.length
+        ? list.map(i => listRow(i, today, settings))
+        : [el('p', { class: 'em', text: 'Nothing here' })]));
+    }
+  }
+
+  const currentCard = () => (cards.clientWidth ? Math.round(cards.scrollLeft / cards.clientWidth) : 0);
+  function updateDots() {
+    const n = currentCard();
+    dots.forEach((d, i) => d.setAttribute('aria-current', i === n));
+  }
+  let dotFrame = 0;
+  cards.addEventListener('scroll', () => {
+    cancelAnimationFrame(dotFrame);
+    dotFrame = requestAnimationFrame(updateDots);
+  }, { passive: true });
+  dots.forEach((d, i) => d.addEventListener('click', () => {
+    cards.scrollTo({ left: i * cards.clientWidth, behavior: reduceMotion() ? 'auto' : 'smooth' });
+  }));
 
   async function deleteWithConfirm(id) {
     if (await confirmCard('Delete this to-do?', { okLabel: 'Delete', danger: true })) app.actions.deleteItem(id);
@@ -190,11 +233,23 @@ export function initUI(app) {
   });
 
   // ---- Shell ----
+  const TABS = { q: ['vq', 'tq'], c: ['vc', 'tc'], l: ['vl', 'tl'] };
   function renderTabs() {
-    $('vq').hidden = tab !== 'q';
-    $('vl').hidden = tab === 'q';
-    $('tq').setAttribute('aria-selected', tab === 'q');
-    $('tl').setAttribute('aria-selected', tab !== 'q');
+    for (const [k, [view, button]] of Object.entries(TABS)) {
+      $(view).hidden = tab !== k;
+      $(button).setAttribute('aria-selected', tab === k);
+    }
+  }
+  // Cards always start on 1 · Do now when you go to them. Resuming the app
+  // or a re-render doesn't touch the scroll position, so you stay put then.
+  function showTab(next) {
+    const was = tab;
+    tab = next;
+    renderTabs();
+    if (next !== 'c') return;
+    if (was === 'c') cards.scrollTo({ left: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+    else cards.scrollLeft = 0;
+    updateDots();
   }
 
   // ---- Dialog helpers: sheets slide up and down, the confirm card doesn't ----
@@ -323,6 +378,7 @@ export function initUI(app) {
   function render() {
     $('today').textContent = formatHeaderDate(app.today());
     renderQuadrant();
+    renderCards();
     renderList();
     renderSettings();
     renderTabs();
@@ -346,8 +402,9 @@ export function initUI(app) {
     else if (b.dataset.act === 'restore') app.actions.restoreItem(id);
     else if (b.dataset.act === 'del') deleteWithConfirm(id);
   });
-  $('tq').addEventListener('click', () => { tab = 'q'; renderTabs(); });
-  $('tl').addEventListener('click', () => { tab = 'l'; renderTabs(); });
+  $('tq').addEventListener('click', () => showTab('q'));
+  $('tc').addEventListener('click', () => showTab('c'));
+  $('tl').addEventListener('click', () => showTab('l'));
 
   // Shown when a new version is downloaded and waiting. Safe to call twice.
   function showUpdate(onTap) {

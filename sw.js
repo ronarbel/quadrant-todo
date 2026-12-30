@@ -4,7 +4,7 @@
 // file changes. A new version installs in the background and waits: tapping
 // "Update ready" switches to it, or it takes over the next time the app starts.
 
-const CACHE_VERSION = 'quadrant-v3';
+const CACHE_VERSION = 'quadrant-v4';
 const SHELL = [
   './',
   'index.html',
@@ -14,6 +14,7 @@ const SHELL = [
   'src/logic.js',
   'src/store.js',
   'src/ui.js',
+  'src/drag.js',
   'icons/apple-touch-icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png'

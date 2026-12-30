@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DAY_MS, DEFAULT_SETTINGS, toLocalDateString, parseLocalDate, addDays, daysUntil, isValidDateString, quadrantOf, createClock, devOverrideAllowed, validateItemFields, clampName,
   compactDueLabel, longDueLabel, formatHeaderDate, anchorText, nudgeText, axisLabels, settingsCopy, importPrompt,
-  sortForBox, sortForList, sortDone, purgeExpiredDone, daysUntilDelete, doneLabel, msUntilNextLocalMidnight,
-  SETTINGS_LIMITS, RETENTION_STEPS, stepRetention, shortenRetentionPrompt } from '../src/logic.js';
+  sortForBox, sortDone, purgeExpiredDone, daysUntilDelete, doneLabel, msUntilNextLocalMidnight,
+  SETTINGS_LIMITS, RETENTION_STEPS, stepRetention, shortenRetentionPrompt, moveBefore, cardSubtitle } from '../src/logic.js';
 
 test('runs in America/Los_Angeles', () => {
   assert.equal(new Date(2026, 11, 21).getTimezoneOffset(), 480);
@@ -174,8 +174,53 @@ test('sortForBox: importance desc, due asc, created asc; input untouched', () =>
   assert.deepEqual(sortForBox(input).map(i => i.id), ['e', 'b', 'c', 'd', 'a']);
   assert.deepEqual(input.map(i => i.id), ['a', 'b', 'c', 'd', 'e']);
 });
-test('sortForList: due asc, importance desc, created asc', () => {
-  assert.deepEqual(sortForList([A, B, C, D, E]).map(i => i.id), ['e', 'c', 'd', 'a', 'b']);
+// The List's order is the order of the items array, so moving is the only
+// way it changes. A move must never add, drop or alter an item.
+const ids = items => items.map(i => i.id);
+const X = it('x', 5, '2026-12-22', '2026-12-06T00:00:00.000Z', '2026-12-20T10:00:00.000Z'); // done, between active items
+test('moveBefore moves an item up, down and to the end', () => {
+  const input = [A, B, C, D, E];
+  assert.deepEqual(ids(moveBefore(input, 'd', 'b')), ['a', 'd', 'b', 'c', 'e']);
+  assert.deepEqual(ids(moveBefore(input, 'a', 'd')), ['b', 'c', 'a', 'd', 'e']);
+  assert.deepEqual(ids(moveBefore(input, 'b', null)), ['a', 'c', 'd', 'e', 'b']);
+  assert.deepEqual(ids(moveBefore(input, 'e', 'a')), ['e', 'a', 'b', 'c', 'd']);
+  assert.deepEqual(ids(input), ['a', 'b', 'c', 'd', 'e'], 'input untouched');
+});
+test('moveBefore leaves done items where they are', () => {
+  assert.deepEqual(ids(moveBefore([A, X, B, C], 'c', 'b')), ['a', 'x', 'c', 'b']);
+  assert.deepEqual(ids(moveBefore([A, X, B, C], 'a', null)), ['x', 'b', 'c', 'a']);
+});
+test('moveBefore returns an unchanged copy for an unknown id, an unknown target or the same id', () => {
+  const input = [A, B, C];
+  for (const [id, before] of [['nope', 'b'], ['a', 'nope'], ['b', 'b'], [undefined, 'a']]) {
+    const out = moveBefore(input, id, before);
+    assert.notEqual(out, input, 'a copy');
+    assert.deepEqual(ids(out), ['a', 'b', 'c'], `${id} before ${before}`);
+  }
+});
+test('moveBefore always returns the same items, just reordered', () => {
+  const input = [A, X, B, C, D, E];
+  for (const from of ids(input)) for (const to of [...ids(input), null]) {
+    const out = moveBefore(input, from, to);
+    assert.equal(out.length, input.length);
+    assert.deepEqual([...out].sort((p, q) => p.id.localeCompare(q.id)), [...input].sort((p, q) => p.id.localeCompare(q.id)), `${from} before ${to}`);
+    for (const i of out) assert.ok(input.includes(i), 'same objects, unaltered');
+  }
+});
+
+test('cardSubtitle names the row and column of each card', () => {
+  const s = DEFAULT_SETTINGS;
+  assert.equal(cardSubtitle(1, s), 'Important 6–10 · Due today + 1d');
+  assert.equal(cardSubtitle(2, s), 'Important 6–10 · Due in 2+ days');
+  assert.equal(cardSubtitle(3, s), 'Less important 1–5 · Due today + 1d');
+  assert.equal(cardSubtitle(4, s), 'Less important 1–5 · Due in 2+ days');
+});
+test('cardSubtitle follows both settings', () => {
+  const s = { ...DEFAULT_SETTINGS, nowWindowDays: 0, importantMin: 10 };
+  assert.equal(cardSubtitle(1, s), 'Important 10 · Due today');
+  assert.equal(cardSubtitle(2, s), 'Important 10 · Due in 1+ days');
+  assert.equal(cardSubtitle(3, s), 'Less important 1–9 · Due today');
+  assert.equal(cardSubtitle(4, { ...DEFAULT_SETTINGS, nowWindowDays: 3, importantMin: 2 }), 'Less important 1 · Due in 4+ days');
 });
 test('sortDone: most recently completed first', () => {
   const x = mk('x', 1, '2026-12-19T10:00:00.000Z'), y = mk('y', 1, '2026-12-20T10:00:00.000Z'), z = mk('z', 1, '2026-12-18T10:00:00.000Z');

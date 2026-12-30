@@ -2,6 +2,8 @@
 
 A personal to-do app that sorts each item into a four-box grid by importance and due date: **1 · Do now**, **2 · Plan**, **3 · Squeeze in** and **4 · Someday**. Items move from right to left on their own as their due dates get closer. It's an installable web app for iPhone, hosted free on GitHub Pages. Your to-dos never leave your phone.
 
+There are three views: **Quadrant** (the 2×2 grid), **Cards** (one quadrant at a time, swiped from 1 to 4) and **List** (your own order: drag the ≡ grip to rearrange).
+
 The full spec is in [SPEC.md](SPEC.md), with build-time changes in [the build notes](docs/superpowers/specs/2026-12-21-quadrant-build-notes-design.md). [SETUP.md](SETUP.md) is the original click-by-click guide. Its steps 1–4 (repo, build, GitHub and Pages) were done by Claude Code instead.
 
 **App URL:** https://ronarbel.github.io/quadrant-todo/

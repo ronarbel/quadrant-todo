@@ -8,7 +8,7 @@ export const SETTINGS_LIMITS = { nowWindowDays: [0, 14], importantMin: [2, 10], 
 // 30 days keeps storage small: even 30 check-offs a day is ~900 done items,
 // about a tenth of Safari's 5 MB storage limit.
 export const RETENTION_STEPS = [1, 2, 3, 5, 7, 10, 14, 21, 30];
-export const APP_VERSION = 'quadrant-v3'; // must equal CACHE_VERSION in sw.js
+export const APP_VERSION = 'quadrant-v4'; // must equal CACHE_VERSION in sw.js
 export const QUADRANT_NAMES = ['', 'Do now', 'Plan', 'Squeeze in', 'Someday'];
 
 // ---- Dates ---------------------------------------------------------------
@@ -165,6 +165,14 @@ export function settingsCopy({ nowWindowDays: w, importantMin: t, doneRetentionD
   };
 }
 
+// The subtitle on each card in the Cards view, in place of the grid's axis labels.
+export function cardSubtitle(q, settings) {
+  const ax = axisLabels(settings);
+  const row = q <= 2 ? `Important ${ax.top}` : `Less important ${ax.bottom}`;
+  const col = q % 2 === 1 ? `Due ${ax.soon}` : `Due in ${ax.later}`;
+  return `${row} · ${col}`;
+}
+
 export function stepRetention(days, dir) {
   const next = dir > 0 ? RETENTION_STEPS.find(s => s > days) : RETENTION_STEPS.findLast(s => s < days);
   return next ?? days;
@@ -186,8 +194,21 @@ const byDueAsc = (a, b) => a.dueDate.localeCompare(b.dueDate);
 const byCreatedAsc = (a, b) => a.createdAt.localeCompare(b.createdAt);
 
 export const sortForBox = items => [...items].sort((a, b) => byImportanceDesc(a, b) || byDueAsc(a, b) || byCreatedAsc(a, b));
-export const sortForList = items => [...items].sort((a, b) => byDueAsc(a, b) || byImportanceDesc(a, b) || byCreatedAsc(a, b));
 export const sortDone = items => [...items].sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
+
+// ---- List order ----------------------------------------------------------
+// The List shows active items in the order of the items array (new ones are
+// appended), so dragging a row is a move within that array. Returns a new
+// array holding the same item objects; anything it can't do leaves the order alone.
+
+export function moveBefore(items, id, beforeId) {
+  const from = items.findIndex(i => i.id === id);
+  if (from < 0 || id === beforeId) return [...items];
+  if (beforeId !== null && !items.some(i => i.id === beforeId)) return [...items];
+  const rest = items.filter((_, n) => n !== from);
+  const to = beforeId === null ? rest.length : rest.findIndex(i => i.id === beforeId);
+  return [...rest.slice(0, to), items[from], ...rest.slice(to)];
+}
 
 // ---- Done items ----------------------------------------------------------
 

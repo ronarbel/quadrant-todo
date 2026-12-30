@@ -1,7 +1,7 @@
 // Boot: owns the state, the clock and the refresh triggers.
 
 import {
-  APP_VERSION, SETTINGS_LIMITS, createClock, devOverrideAllowed, msUntilNextLocalMidnight, purgeExpiredDone, validateItemFields,
+  APP_VERSION, SETTINGS_LIMITS, createClock, devOverrideAllowed, msUntilNextLocalMidnight, purgeExpiredDone, validateItemFields, moveBefore,
 } from './logic.js';
 import { loadState, saveState } from './store.js';
 import { initUI } from './ui.js';
@@ -48,6 +48,14 @@ const actions = {
     if (!it || !it.completedAt) return;
     it.completedAt = null;
     it.updatedAt = stamp();
+    commit();
+  },
+  // A drag in the List. Only the order changes; if the item count somehow
+  // would, nothing is saved.
+  moveItem(id, beforeId) {
+    const next = moveBefore(state.items, id, beforeId);
+    if (next.length !== state.items.length) return;
+    state.items = next;
     commit();
   },
   deleteItem(id) {

@@ -55,6 +55,24 @@ A personal iPhone to-do app that sorts items into Pausch's four-quadrant grid by
    - Shortening the window asks first if any done items would be deleted ("Delete N done items now?"). Cancel keeps the old value. Lengthening it never asks. This matches iOS's own "Keep Messages" setting.
    - **Why 30 days is the ceiling:** storage. The purge runs on every launch, resume and midnight, so stored data never grows past the window. At 30 check-offs a day, a 30-day window holds about 900 done items, around 0.5 MB or a tenth of Safari's 5 MB per-site limit. A full year at that pace would be about 3.5–4.6 MB, close enough to the limit that saves could fail. With 960 items the app still opens the Done list in about 50 ms in desktop Chrome.
 
+## Changes agreed on 2026-12-29 (v4)
+
+10. **Three views.**
+    - The tab bar is **Quadrant · Cards · List**, and the header (title, date, settings and +) is the same in each.
+    - The app always opens on Quadrant, as before. The last view used is not remembered.
+11. **The List is in your own order (replaces SPEC.md §6.2's sort and §7.6 `sortForList`).**
+    - Active items show in the order of the stored `items` array. New items are appended, so they land at the bottom. Existing items show in the order they were added. A restored item goes back to its old place, and an imported backup keeps its own order.
+    - Each active row ends with a ≡ grip. Pressing and dragging the grip moves the row, and the other rows slide aside. The List scrolls when you drag near its top or bottom edge. Letting go saves the order; a cancelled touch saves nothing.
+    - A drag starts only on the grip, so tapping a name still opens Edit and scrolling works from anywhere else.
+    - There's no new field and no schema change. v3 reads v4's data unchanged, and v4 reads v3's.
+    - The order is the List's alone. The grid boxes and the cards keep SPEC.md's `sortForBox` (most important first). Dragging never changes an item's quadrant (SPEC.md §14 still rules out moving items between boxes).
+12. **Cards view.**
+    - There are four full-width cards, one per quadrant, in the order 1 · Do now, 2 · Plan, 3 · Squeeze in, 4 · Someday. You swipe sideways between them, and they snap one card at a time. They don't wrap from 4 back to 1.
+    - Each card has a large header (number, name and count) and a subtitle in place of the grid's axis labels, such as "Important 6–10 · Due today + 1d". It follows both settings.
+    - Rows use the List's row style (long due label, importance, ✎) without the color dot or grip, and they're sorted like the grid boxes. An empty card says "Nothing here".
+    - Page dots under the card show which card is showing, and tapping one jumps to that card.
+    - Going to the Cards tab always starts on card 1. Resuming the app or any re-render keeps the current card.
+
 ## Left to the builder
 
 The exact sheet animation with `<dialog>`, the icon rendering details (an opaque background, because iOS turns transparency black), the status-bar style, validation details for imports (such as duplicate ids and unknown fields) and anything else not covered here or in SPEC.md. Check these on the device in milestone 7.

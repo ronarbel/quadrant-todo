@@ -78,3 +78,11 @@ test('export round-trips through parseState', () => {
   assert.deepEqual(parseState(exportJson(state)), { ok: true, state });
 });
 test('backupFileName', () => assert.equal(backupFileName('2026-12-21'), 'quadrant-backup-2026-12-21.json'));
+
+// The List shows items in the order they are stored, so loading must keep it.
+test('parseState keeps items in their stored order', () => {
+  const order = ['m', 'c', 'z', 'a', 'q'];
+  const parsed = parseState(blob({ items: order.map(id => item({ id })) }));
+  assert.deepEqual(parsed.state.items.map(i => i.id), order);
+  assert.deepEqual(parseState(exportJson(parsed.state)).state.items.map(i => i.id), order);
+});

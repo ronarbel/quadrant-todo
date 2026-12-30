@@ -30,6 +30,16 @@
  <section class="bx q4" id="b4"><div class="bh"><i class="n">4</i>Someday<span class="ct"></span></div><div class="ls"></div></section>
 </main>
 
+<main id="vc" aria-label="Cards view" hidden>
+ <div class="cards" id="cards">
+  <section class="card q1" id="c1" aria-label="1 · Do now"><div class="cbx"><div class="ch"><i class="n">1</i>Do now<span class="ct"></span></div><p class="csub"></p><div class="cls"></div></div></section>
+  <section class="card q2" id="c2" aria-label="2 · Plan"><div class="cbx"><div class="ch"><i class="n">2</i>Plan<span class="ct"></span></div><p class="csub"></p><div class="cls"></div></div></section>
+  <section class="card q3" id="c3" aria-label="3 · Squeeze in"><div class="cbx"><div class="ch"><i class="n">3</i>Squeeze in<span class="ct"></span></div><p class="csub"></p><div class="cls"></div></div></section>
+  <section class="card q4" id="c4" aria-label="4 · Someday"><div class="cbx"><div class="ch"><i class="n">4</i>Someday<span class="ct"></span></div><p class="csub"></p><div class="cls"></div></div></section>
+ </div>
+ <div class="dots" id="dots"><button type="button" class="q1" aria-label="Show 1 · Do now"><i></i></button><button type="button" class="q2" aria-label="Show 2 · Plan"><i></i></button><button type="button" class="q3" aria-label="Show 3 · Squeeze in"><i></i></button><button type="button" class="q4" aria-label="Show 4 · Someday"><i></i></button></div>
+</main>
+
 <main id="vl" aria-label="List view" hidden>
  <div class="gh">Active <small id="acn"></small></div>
  <div id="al"></div>
@@ -42,6 +52,7 @@
 
 <nav class="tb" role="tablist">
  <button type="button" role="tab" id="tq" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Quadrant</button>
+ <button type="button" role="tab" id="tc" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="14" rx="2.5"/><path d="M8 21h8"/></svg>Cards</button>
  <button type="button" role="tab" id="tl" aria-selected="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor" stroke="none"/></svg>List</button>
 </nav>
 
