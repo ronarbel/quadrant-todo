@@ -2,9 +2,11 @@
 // scrolling and tapping anywhere else behave as before. Rows carry data-id.
 // The drag itself only moves things on screen; letting go reports the move
 // as (id, beforeId) and the app saves it. A cancelled touch saves nothing.
+// Re-rendering the list replaces its rows, so the app calls cancel() first.
 
 const EDGE = 48;      // px from the scroller's top or bottom where auto-scroll starts
 const MAX_SPEED = 14; // px per frame at the very edge
+const ARM = 10;       // px the finger must move before auto-scroll may start
 
 export function enableReorder(list, { scroller, onMove }) {
   let drag = null;
@@ -27,9 +29,12 @@ export function enableReorder(list, { scroller, onMove }) {
 
   function tick() {
     if (!drag) return;
+    if (!drag.row.isConnected) return finish(false); // the rows were replaced under the finger
     const box = scroller.getBoundingClientRect(), y = drag.lastY;
     const near = y < box.top + EDGE ? y - box.top - EDGE : y > box.bottom - EDGE ? y - box.bottom + EDGE : 0;
-    if (near) {
+    // Only once the finger has moved: pressing a grip that happens to sit
+    // near an edge must not scroll the List (and carry the row along).
+    if (near && drag.armed) {
       const before = scroller.scrollTop;
       scroller.scrollTop += Math.max(-MAX_SPEED, Math.min(MAX_SPEED, near * MAX_SPEED / EDGE));
       if (scroller.scrollTop !== before) layout(drag);
@@ -63,7 +68,7 @@ export function enableReorder(list, { scroller, onMove }) {
     const gap = parseFloat(getComputedStyle(row).marginBottom) || 0;
     grip.setPointerCapture(e.pointerId);
     drag = {
-      row, rows, from, to: from, startY: e.clientY, lastY: e.clientY, startScroll: scroll,
+      row, rows, from, to: from, pointerId: e.pointerId, armed: false, startY: e.clientY, lastY: e.clientY, startScroll: scroll,
       mids: rects.map(r => r.top + scroll + r.height / 2),
       step: rects[from].height + gap,
     };
@@ -76,12 +81,18 @@ export function enableReorder(list, { scroller, onMove }) {
     layout(drag);
     drag.frame = requestAnimationFrame(tick);
   });
-  list.addEventListener('pointermove', e => {
-    if (!drag || !e.isPrimary) return;
+  // On the document, so the end of the drag is heard wherever the finger is,
+  // and only for the finger that started it (a second finger can't end it).
+  const mine = e => drag && e.pointerId === drag.pointerId;
+  document.addEventListener('pointermove', e => {
+    if (!mine(e)) return;
     drag.lastY = e.clientY;
+    if (Math.abs(e.clientY - drag.startY) >= ARM) drag.armed = true;
     layout(drag);
   });
-  list.addEventListener('pointerup', e => { if (e.isPrimary) finish(true); });
-  list.addEventListener('pointercancel', () => finish(false));
-  list.addEventListener('lostpointercapture', () => finish(false)); // after pointerup this finds nothing to do
+  document.addEventListener('pointerup', e => { if (mine(e)) finish(true); });
+  document.addEventListener('pointercancel', e => { if (mine(e)) finish(false); });
+  document.addEventListener('lostpointercapture', e => { if (mine(e)) finish(false); }, true); // after pointerup this finds nothing to do
+
+  return { cancel: () => finish(false) };
 }

@@ -99,6 +99,7 @@ export function initUI(app) {
   }
 
   function renderList() {
+    reorder.cancel(); // the rows are about to be replaced, so a drag on them can't finish
     const { items, settings } = app.getState();
     const today = app.today(), now = app.now();
     const active = items.filter(i => !i.completedAt); // the List keeps your order: the order of the items array
@@ -117,7 +118,7 @@ export function initUI(app) {
   }
 
   $('dtog').addEventListener('click', () => { doneOpen = !doneOpen; renderList(); });
-  enableReorder($('al'), { scroller: $('vl'), onMove: (id, beforeId) => app.actions.moveItem(id, beforeId) });
+  const reorder = enableReorder($('al'), { scroller: $('vl'), onMove: (id, beforeId) => app.actions.moveItem(id, beforeId) });
 
   // ---- Cards view: one quadrant per card, swiped sideways ----
   const cards = $('cards'), dots = [...$('dots').children];
