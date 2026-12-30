@@ -73,6 +73,30 @@ A personal iPhone to-do app that sorts items into Pausch's four-quadrant grid by
     - Page dots under the card show which card is showing, and tapping one jumps to that card.
     - Going to the Cards tab always starts on card 1. Resuming the app or any re-render keeps the current card.
 
+## Changes agreed on 2026-12-30 (v5)
+
+13. **Importance is 1–5, picked from five tiles (replaces SPEC.md §3.2, §5's importance rules and §6.3's slider and anchor table).**
+    - Items are rated 1–5. New items start at 3.
+    - The Importance threshold setting stays. Its range is now 2–5 and its default is 4, so "4 and up is important" and the rows read "Important · 4–5" and "Less important · 1–3".
+    - In the sheet, five tiles in a row replace the slider and the big number. They're native radio buttons, so arrow keys and VoiceOver work. The picked tile takes the color of the quadrant the item would land in.
+    - There's one anchor line per tile, shown under the tiles:
+      1. Fine if it never happens.
+      2. Nice to have. Skipping it costs little.
+      3. Worth doing, but a delay barely matters.
+      4. Moves a real goal forward or keeps a commitment.
+      5. Real cost to you or someone else if it slips.
+    - The end labels read "1 · trivial" and "5 · critical". The callout, the "How to rate importance" text, the nudge and the "Lands in" pill are unchanged.
+14. **Stored data moves to `schemaVersion` 2.**
+    - Version 1 data (app v1–v4, and their backup files) still loads. It's checked against the old rules (importance 1–10, threshold 2–10) and converted on the way in.
+    - Each rating becomes `Math.round(old / 2)`, raised to at least 4 if it was at or above the old threshold, or capped at 3 if it wasn't. The threshold becomes 4, so every item keeps its row and quadrant. With the old default of 6: 1–2 → 1, 3–4 → 2, 5 → 3, 6–8 → 4, 9–10 → 5.
+    - Nothing else changes: ids, names, dates, timestamps, the done state, the order and the other settings.
+    - On the first v5 launch, the original text is copied once to `quadrant-todo.before-1to5` before the converted data is saved. The copy is never overwritten. If storage is full, nothing is replaced and the conversion runs again on the next launch.
+    - Exports are version 2. App v4 and earlier can't read them, so going back to v4 would need a reverse conversion.
+15. **New to-do opens at the top.**
+    - The cause: iOS raises the keyboard only if focus happens inside the tap. Name was being focused while the sheet was still off-screen, mid-slide, so iOS scrolled the screen down to it.
+    - Now the New to-do sheet appears in place with a short fade, and Name is focused with `preventScroll`. The Edit sheet still slides up. Every sheet slides down to close, and the sheet's own scroll is reset to the top each time it opens.
+    - Backstop: if the keyboard still scrolls the page while Name has focus, the page scrolls back to the top.
+
 ## Left to the builder
 
 The exact sheet animation with `<dialog>`, the icon rendering details (an opaque background, because iOS turns transparency black), the status-bar style, validation details for imports (such as duplicate ids and unknown fields) and anything else not covered here or in SPEC.md. Check these on the device in milestone 7.

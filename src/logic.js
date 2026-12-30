@@ -2,13 +2,16 @@
 // No DOM access here, so `npm test` can run all of it in Node.
 
 export const DAY_MS = 86_400_000;
-export const DEFAULT_SETTINGS = { nowWindowDays: 1, importantMin: 6, doneRetentionDays: 7 };
-export const SETTINGS_LIMITS = { nowWindowDays: [0, 14], importantMin: [2, 10], doneRetentionDays: [1, 30] };
+// Importance is 1–5 (it was 1–10 up to app v4; see convertImportance).
+export const IMPORTANCE_MAX = 5;
+export const DEFAULT_IMPORTANCE = 3;
+export const DEFAULT_SETTINGS = { nowWindowDays: 1, importantMin: 4, doneRetentionDays: 7 };
+export const SETTINGS_LIMITS = { nowWindowDays: [0, 14], importantMin: [2, IMPORTANCE_MAX], doneRetentionDays: [1, 30] };
 // The Settings stepper for "Keep done items" moves along these values.
 // 30 days keeps storage small: even 30 check-offs a day is ~900 done items,
 // about a tenth of Safari's 5 MB storage limit.
 export const RETENTION_STEPS = [1, 2, 3, 5, 7, 10, 14, 21, 30];
-export const APP_VERSION = 'quadrant-v4'; // must equal CACHE_VERSION in sw.js
+export const APP_VERSION = 'quadrant-v5'; // must equal CACHE_VERSION in sw.js
 export const QUADRANT_NAMES = ['', 'Do now', 'Plan', 'Squeeze in', 'Someday'];
 
 // ---- Dates ---------------------------------------------------------------
@@ -48,12 +51,21 @@ export function isValidDateString(s) {
 
 export const NAME_MAX = 100; // UTF-16 code units, which is what String#length counts
 
-export function validateItemFields({ name, dueDate, importance }) {
+// maxImportance is only ever 10 when reading data saved before v5.
+export function validateItemFields({ name, dueDate, importance }, maxImportance = IMPORTANCE_MAX) {
   const trimmed = typeof name === 'string' ? name.trim() : '';
   if (trimmed.length < 1 || trimmed.length > NAME_MAX) return `name must be 1–${NAME_MAX} characters`;
   if (!isValidDateString(dueDate)) return 'bad dueDate';
-  if (!Number.isInteger(importance) || importance < 1 || importance > 10) return 'importance must be 1–10';
+  if (!Number.isInteger(importance) || importance < 1 || importance > maxImportance) return `importance must be 1–${maxImportance}`;
   return null;
+}
+
+// A 1–10 rating saved before v5, on the 1–5 scale: halved and rounded, but
+// never across the threshold the owner had (oldMin). Important items land on
+// 4–5 and the rest on 1–3, so with a threshold of 4 every item keeps its row.
+export function convertImportance(old, oldMin) {
+  const half = Math.round(old / 2);
+  return old >= oldMin ? Math.max(half, 4) : Math.min(half, 3);
 }
 
 // Cuts a name to NAME_MAX code units without leaving half of an emoji behind.
@@ -122,17 +134,17 @@ export function formatHeaderDate(today, locale) {
 
 // ---- Importance guidance -------------------------------------------------
 
+// One line per tile, 1 to 5.
 const ANCHORS = [
-  [2, 'Fine if it never happens.'],
-  [4, 'Nice to have. Skipping it costs little.'],
-  [5, 'Worth doing, but a delay barely matters.'],
-  [7, 'Moves a real goal forward or keeps a commitment.'],
-  [9, 'Real cost to you or someone else if it slips.'],
-  [10, 'Drop other things for this.'],
+  'Fine if it never happens.',
+  'Nice to have. Skipping it costs little.',
+  'Worth doing, but a delay barely matters.',
+  'Moves a real goal forward or keeps a commitment.',
+  'Real cost to you or someone else if it slips.',
 ];
 
 export function anchorText(importance) {
-  return ANCHORS.find(([max]) => importance <= max)[1];
+  return ANCHORS[importance - 1];
 }
 
 export function nudgeText(items, { editingId, importance, settings }) {
@@ -148,7 +160,7 @@ export function axisLabels({ nowWindowDays: w, importantMin: t }) {
   return {
     soon: w === 0 ? 'today' : `today + ${w}d`,
     later: `${w + 1}+ days`,
-    top: range(t, 10),
+    top: range(t, IMPORTANCE_MAX),
     bottom: range(1, t - 1),
   };
 }

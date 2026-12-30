@@ -5,5 +5,6 @@
 - Keep `src/logic.js` and `src/store.js` free of DOM code. Run `npm test`, which pins `TZ=America/Los_Angeles`.
 - Never use `new Date('YYYY-MM-DD')`. Use `parseLocalDate`. To test day changes, open `http://localhost:8000/?today=YYYY-MM-DD`; the override only works on localhost.
 - Item names go into the page with `textContent`, never `innerHTML`.
+- Importance is 1–5 (`schemaVersion` 2). Keep the version-1 conversion in `store.js` (1–10 ratings, `convertImportance`), because old backups and the `quadrant-todo.before-1to5` copy need it.
 - The List's order is the order of `state.items`: new items are appended and a drag moves one entry (`moveBefore`). Filter `state.items`, but never sort it or rebuild it in a different order. Views that need another order (the grid, the cards) sort a copy.
 - Git: commits use the repo-local GitHub no-reply email. Keep any work email or employer reference out of the repo. GitHub Pages deploys from `main` of `ronarbel/quadrant-todo`, which is public. Push only when the owner asks.

@@ -4,7 +4,7 @@
 // file changes. A new version installs in the background and waits: tapping
 // "Update ready" switches to it, or it takes over the next time the app starts.
 
-const CACHE_VERSION = 'quadrant-v4';
+const CACHE_VERSION = 'quadrant-v5';
 const SHELL = [
   './',
   'index.html',

@@ -4,7 +4,7 @@
 import {
   QUADRANT_NAMES, quadrantOf, sortForBox, sortDone, compactDueLabel, longDueLabel, doneLabel,
   axisLabels, formatHeaderDate, anchorText, nudgeText, isValidDateString, SETTINGS_LIMITS, settingsCopy, importPrompt,
-  validateItemFields, clampName, stepRetention, shortenRetentionPrompt, purgeExpiredDone, cardSubtitle,
+  validateItemFields, clampName, stepRetention, shortenRetentionPrompt, purgeExpiredDone, cardSubtitle, DEFAULT_IMPORTANCE,
 } from './logic.js';
 import { exportJson, parseState, backupFileName } from './store.js';
 import { enableReorder } from './drag.js';
@@ -254,14 +254,16 @@ export function initUI(app) {
   }
 
   // ---- Dialog helpers: sheets slide up and down, the confirm card doesn't ----
-  function openDialog(d) {
+  // inPlace: no slide up; the sheet fades in where it ends up.
+  function openDialog(d, { inPlace = false } = {}) {
     clearTimeout(d.closeTimer);
+    d.classList.toggle('inplace', inPlace);
     if (!d.open) d.showModal();
     void d.offsetHeight; // start the slide from off-screen
     d.classList.add('on');
   }
   function closeDialog(d) {
-    d.classList.remove('on');
+    d.classList.remove('on', 'inplace'); // every sheet slides down to close
     clearTimeout(d.closeTimer);
     d.closeTimer = setTimeout(() => { if (d.open) d.close(); }, reduceMotion() ? 0 : SHEET_MS);
   }
@@ -292,21 +294,32 @@ export function initUI(app) {
   const sheet = $('sheet');
   let draft = null; // { id } while the sheet is open; id is null when adding
   const findItem = id => app.getState().items.find(i => i.id === id);
+  const tiles = [...$('tiles').querySelectorAll('input[name=imp]')];
+  const tileValue = () => Number(tiles.find(t => t.checked)?.value ?? DEFAULT_IMPORTANCE);
+  const setTile = v => tiles.forEach(t => { t.checked = Number(t.value) === v; });
 
   function openSheet(item) {
     draft = { id: item ? item.id : null };
     $('shT').textContent = item ? 'Edit to-do' : 'New to-do';
     $('fn').value = item ? item.name : '';
     $('fd').value = item ? item.dueDate : app.today();
-    $('fi').value = item ? item.importance : 5;
+    setTile(item ? item.importance : DEFAULT_IMPORTANCE);
     $('eact').hidden = !item;
     $('gdet').open = false;
-    // iOS only raises the keyboard if focus happens inside the tap itself.
-    $('fn').toggleAttribute('autofocus', !item);
     updateSheet();
-    openDialog(sheet);
-    if (!item) $('fn').focus();
+    // iOS only raises the keyboard if focus happens inside the tap itself, so
+    // New to-do can't wait for a slide to finish. It appears in place instead:
+    // focusing a field that is still off-screen mid-slide makes iOS scroll the
+    // screen down to it, and the sheet then opens scrolled down.
+    openDialog(sheet, { inPlace: !item });
+    sheet.querySelector('.sbd').scrollTop = 0; // always open at the top
+    if (!item) $('fn').focus({ preventScroll: true });
   }
+  // Backstop: if raising the keyboard still scrolled the screen while Name has
+  // focus, scroll back so the sheet's header and Name stay in view.
+  window.visualViewport?.addEventListener('resize', () => {
+    if (sheet.open && document.activeElement === $('fn') && (window.scrollY || window.visualViewport.offsetTop)) window.scrollTo(0, 0);
+  });
   function closeSheet() {
     draft = null;
     closeDialog(sheet);
@@ -316,8 +329,7 @@ export function initUI(app) {
     if (!draft) return;
     const { items, settings } = app.getState();
     const today = app.today();
-    const due = $('fd').value, importance = Number($('fi').value);
-    $('iv').textContent = importance;
+    const due = $('fd').value, importance = tileValue();
     $('anc').textContent = anchorText(importance);
     const q = quadrantOf({ dueDate: due || today, importance }, today, settings);
     $('ifld').className = `fld q${q}`;
@@ -347,14 +359,15 @@ export function initUI(app) {
     e.preventDefault();
     $('fn').blur();
   });
-  for (const id of ['fn', 'fd', 'fi']) {
+  for (const id of ['fn', 'fd']) {
     $(id).addEventListener('input', updateSheet);
     $(id).addEventListener('change', updateSheet);
   }
+  $('tiles').addEventListener('change', updateSheet);
   $('sheetForm').addEventListener('submit', e => {
     e.preventDefault();
     if (!draft || $('ssave').disabled) return;
-    const fields = { name: $('fn').value.trim(), dueDate: $('fd').value, importance: Number($('fi').value) };
+    const fields = { name: $('fn').value.trim(), dueDate: $('fd').value, importance: tileValue() };
     const { id } = draft;
     closeSheet();
     if (id) app.actions.updateItem(id, fields);
