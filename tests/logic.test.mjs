@@ -155,9 +155,9 @@ test('axisLabels', () => {
   assert.deepEqual(axisLabels({ nowWindowDays: 3, importantMin: 5 }), { soon: 'today + 3d', later: '4+ days', top: '5', bottom: '1–4' });
 });
 test('settingsCopy', () => {
-  assert.deepEqual(settingsCopy(DEFAULT_SETTINGS), { windowValue: 'Today + 1 day', windowHelp: 'Due in 2 or more days goes to Later.', thresholdValue: '4 and up is important', thresholdHelp: 'Top row: 4–5 · Bottom row: 1–3',
+  assert.deepEqual(settingsCopy(DEFAULT_SETTINGS), { windowValue: 'Today + 1 day', windowHelp: 'Due in 2 or more days goes to Due later.', thresholdValue: '4 and up is important', thresholdHelp: 'Top row: 4–5 · Bottom row: 1–3',
     retentionValue: '7 days', retentionHelp: 'Done items delete themselves 7 days after you check them off.' });
-  assert.deepEqual(settingsCopy({ nowWindowDays: 0, importantMin: 5, doneRetentionDays: 1 }), { windowValue: 'Today only', windowHelp: 'Due in 1 or more days goes to Later.', thresholdValue: '5 and up is important', thresholdHelp: 'Top row: 5 · Bottom row: 1–4',
+  assert.deepEqual(settingsCopy({ nowWindowDays: 0, importantMin: 5, doneRetentionDays: 1 }), { windowValue: 'Today only', windowHelp: 'Due in 1 or more days goes to Due later.', thresholdValue: '5 and up is important', thresholdHelp: 'Top row: 5 · Bottom row: 1–4',
     retentionValue: '1 day', retentionHelp: 'Done items delete themselves 1 day after you check them off.' });
   assert.equal(settingsCopy({ ...DEFAULT_SETTINGS, nowWindowDays: 3 }).windowValue, 'Today + 3 days');
 });

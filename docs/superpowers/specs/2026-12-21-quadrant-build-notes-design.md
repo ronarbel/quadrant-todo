@@ -99,6 +99,16 @@ A personal iPhone to-do app that sorts items into Pausch's four-quadrant grid by
 
 16. **Each new version downloads under a version-specific URL.** The install fetches every file as `<file>?v=<CACHE_VERSION>` and stores it under its plain name. GitHub Pages' CDN can keep serving an old file for minutes after a push, even to `cache: 'reload'`, and an old `store.js` next to the new `logic.js` would set the saved list aside. A versioned URL is one the CDN has never cached. The install also refuses a `logic.js` that doesn't carry its own version, and tries again later.
 
+## Changes agreed on 2026-12-30 (v6)
+
+17. **An About sheet, opened from an ⓘ button just left of Settings.** It never opens by itself. It has the owner's welcome, "Why I made this" in the owner's exact words, and "Where the idea comes from" with three links that open outside the app:
+    - Randy Pausch, "Time Management," University of Virginia, November 27, 2007: Carnegie Mellon's video on YouTube.
+    - Dwight D. Eisenhower's address in Evanston, Illinois, August 19, 1954, where he quotes a former college president: "I have two kinds of problems, the urgent and the important…" (The American Presidency Project).
+    - Stephen R. Covey, *The 7 Habits of Highly Effective People* (1989), which made the idea four quadrants. Pausch credits Covey for the grid (FranklinCovey's Habit 3 page).
+    - No "how it works" or "how to use it" text: the owner wants the app itself to be clear enough without it.
+18. **The right column is "Due later"** (was "Later", SPEC.md §1). The Settings help line follows: "Due in 2 or more days goes to Due later."
+19. **In the Home Screen app, the header starts 30px below the status-bar inset (was 6px).** iOS frosts a band under the status bar that fades out about 27pt below it, and it blurred the title and buttons. Measured from the owner's iPhone screenshot in December 2026; Safari keeps the old spacing.
+
 ## Left to the builder
 
 The exact sheet animation with `<dialog>`, the icon rendering details (an opaque background, because iOS turns transparency black), the status-bar style, validation details for imports (such as duplicate ids and unknown fields) and anything else not covered here or in SPEC.md. Check these on the device in milestone 7.

@@ -16,6 +16,7 @@
 <body>
 <header class="hd">
  <div><h1>Quadrant</h1><p id="today"></p></div>
+ <button type="button" class="ib" id="info" aria-label="About Quadrant"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6h.01"/></svg></button>
  <button type="button" class="ib" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button>
  <button type="button" class="ib add" id="add" aria-label="Add to-do"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </header>
@@ -100,6 +101,35 @@
    <div class="bk"><button type="button" id="bexp">Export backup</button><button type="button" id="bimp">Import backup</button></div>
    <input type="file" id="fimp" class="vh" accept=".json,application/json" tabindex="-1" aria-hidden="true"></div>
   <p class="ver"></p>
+ </div>
+</dialog>
+
+<dialog class="sh" id="about" aria-labelledby="abT">
+ <div class="shh"><span></span><h2 id="abT">About Quadrant</h2><button type="button" class="sv" id="adone">Done</button></div>
+ <div class="sbd ab">
+  <div class="welcome">
+   <img src="icons/icon-192.png" alt="" width="64" height="64">
+   <p class="hi">We're so glad to have you!</p>
+   <p>Quadrant is a to-do list that helps you know exactly what to do next. We hope you're more relaxed and productive than ever.</p>
+  </div>
+  <section class="fld why" aria-labelledby="abW"><h3 id="abW">Why I made this</h3>
+   <p>Coming from a psychology degree and fascination with self improvement, I love when small shifts have outsided impact. Randy Pausch's lecture on time management was one of those shifts for me. Its key lesson is simple: once the important, urgent work is done, turn to the important work that isn't due yet, instead of the urgent things that matter less. If needed, let the unimportant/urgent fall away, since they distract from what is important down the road. The ideal state is that we spend all our time with quadrant 1 complete and knocking out items in quadrant 2 in no rush, ignoring the temptations of quadrant 3. This is where the magic happens, and is how highly effective people are calmly ahead of what matters, at all times. Quadrant is my daily to-do list, rebuilt around that idea.</p>
+  </section>
+  <section class="fld src" aria-labelledby="abS"><h3 id="abS">Where the idea comes from</h3>
+   <div class="ref">
+    <p><b>Randy Pausch</b>, "Time Management," University of Virginia, November 27, 2007.</p>
+    <a href="https://www.youtube.com/watch?v=oTugjssqOT0" target="_blank" rel="noopener">Watch the lecture ↗</a>
+   </div>
+   <div class="ref">
+    <p><b>Dwight D. Eisenhower</b>, quoting a former college president, Evanston, Illinois, August 19, 1954:</p>
+    <blockquote>"I have two kinds of problems, the urgent and the important. The urgent are not important, and the important are never urgent."</blockquote>
+    <a href="https://www.presidency.ucsb.edu/documents/address-the-second-assembly-the-world-council-churches-evanston-illinois" target="_blank" rel="noopener">Read the speech ↗</a>
+   </div>
+   <div class="ref">
+    <p><b>Stephen R. Covey</b>, <i>The 7 Habits of Highly Effective People</i> (1989), which turned that idea into four quadrants. Pausch credits Covey for the grid.</p>
+    <a href="https://www.franklincovey.com/courses/the-7-habits/habit-3/" target="_blank" rel="noopener">Habit 3 at FranklinCovey ↗</a>
+   </div>
+  </section>
  </div>
 </dialog>
 

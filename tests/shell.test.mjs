@@ -42,3 +42,13 @@ test('install fetches every file under a version-specific URL and checks logic.j
   assert.match(sw, /cache\.put\(url, res\)/, 'stored under the plain name the page asks for');
   assert.match(sw, /url === 'src\/logic\.js'[\s\S]*?includes\(`'\$\{CACHE_VERSION\}'`\)/, 'logic.js must carry this version');
 });
+test('About sheet links go to the three sources, over https, opening outside the app', () => {
+  const about = read('index.html').match(/<dialog[^>]*id="about"[\s\S]*?<\/dialog>/)?.[0] ?? '';
+  const links = [...about.matchAll(/<a\b([^>]*)>/g)].map(m => m[1]);
+  assert.deepEqual(links.map(a => a.match(/href="([^"]+)"/)?.[1]), [
+    'https://www.youtube.com/watch?v=oTugjssqOT0',
+    'https://www.presidency.ucsb.edu/documents/address-the-second-assembly-the-world-council-churches-evanston-illinois',
+    'https://www.franklincovey.com/courses/the-7-habits/habit-3/',
+  ]);
+  for (const a of links) { assert.match(a, /target="_blank"/); assert.match(a, /rel="noopener"/); }
+});

@@ -11,7 +11,7 @@ export const SETTINGS_LIMITS = { nowWindowDays: [0, 14], importantMin: [2, IMPOR
 // 30 days keeps storage small: even 30 check-offs a day is ~900 done items,
 // about a tenth of Safari's 5 MB storage limit.
 export const RETENTION_STEPS = [1, 2, 3, 5, 7, 10, 14, 21, 30];
-export const APP_VERSION = 'quadrant-v5'; // must equal CACHE_VERSION in sw.js
+export const APP_VERSION = 'quadrant-v6'; // must equal CACHE_VERSION in sw.js
 export const QUADRANT_NAMES = ['', 'Do now', 'Plan', 'Squeeze in', 'Someday'];
 
 // ---- Dates ---------------------------------------------------------------
@@ -169,7 +169,7 @@ export function settingsCopy({ nowWindowDays: w, importantMin: t, doneRetentionD
   const { top, bottom } = axisLabels({ nowWindowDays: w, importantMin: t });
   return {
     windowValue: w === 0 ? 'Today only' : `Today + ${plural(w, 'day')}`,
-    windowHelp: `Due in ${w + 1} or more days goes to Later.`,
+    windowHelp: `Due in ${w + 1} or more days goes to Due later.`,
     thresholdValue: `${t} and up is important`,
     thresholdHelp: `Top row: ${top} · Bottom row: ${bottom}`,
     retentionValue: plural(k, 'day'),

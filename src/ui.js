@@ -70,7 +70,7 @@ export function initUI(app) {
     }
     const ax = axisLabels(settings);
     setAxis('cl1', 'Due soon', ax.soon);
-    setAxis('cl2', 'Later', ax.later);
+    setAxis('cl2', 'Due later', ax.later);
     setAxis('rl1', 'Important', ax.top);
     setAxis('rl2', 'Less important', ax.bottom);
   }
@@ -198,6 +198,13 @@ export function initUI(app) {
   $('sdone').addEventListener('click', () => closeDialog(setDialog));
   setDialog.addEventListener('cancel', e => { e.preventDefault(); closeDialog(setDialog); });
   setDialog.addEventListener('click', e => { if (e.target === setDialog) closeDialog(setDialog); });
+
+  // ---- About ----
+  const aboutDialog = $('about');
+  $('info').addEventListener('click', () => { openDialog(aboutDialog); aboutDialog.querySelector('.sbd').scrollTop = 0; });
+  $('adone').addEventListener('click', () => closeDialog(aboutDialog));
+  aboutDialog.addEventListener('cancel', e => { e.preventDefault(); closeDialog(aboutDialog); });
+  aboutDialog.addEventListener('click', e => { if (e.target === aboutDialog) closeDialog(aboutDialog); });
 
   // Export: the File is built synchronously so iOS still counts the tap
   // as the user gesture that navigator.share needs.
