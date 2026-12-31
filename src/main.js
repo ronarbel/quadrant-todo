@@ -3,7 +3,7 @@
 import {
   APP_VERSION, SETTINGS_LIMITS, createClock, devOverrideAllowed, msUntilNextLocalMidnight, purgeExpiredDone, validateItemFields, moveBefore,
 } from './logic.js';
-import { loadState, saveState } from './store.js';
+import { loadState, saveState, aboutSeen, markAboutSeen } from './store.js';
 import { initUI } from './ui.js';
 
 const clock = createClock(devOverrideAllowed(location.hostname) ? location.search : '');
@@ -87,7 +87,10 @@ function refresh() {
   midnightTimer = setTimeout(refresh, msUntilNextLocalMidnight(new Date()) + 1000);
 }
 
-ui = initUI({ getState: () => state, today: clock.today, now: clock.now, version: APP_VERSION, actions });
+ui = initUI({
+  getState: () => state, today: clock.today, now: clock.now, version: APP_VERSION, actions,
+  aboutSeen: () => aboutSeen(localStorage), markAboutSeen: () => markAboutSeen(localStorage),
+});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
 addEventListener('pageshow', refresh);
 refresh();

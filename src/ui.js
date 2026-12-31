@@ -201,7 +201,19 @@ export function initUI(app) {
 
   // ---- About ----
   const aboutDialog = $('about');
-  $('info').addEventListener('click', () => { openDialog(aboutDialog); aboutDialog.querySelector('.sbd').scrollTop = 0; });
+  const info = $('info');
+  const showStart = on => {
+    info.classList.toggle('start', on);
+    info.setAttribute('aria-label', on ? 'Start here: About Quadrant' : 'About Quadrant');
+  };
+  showStart(!app.aboutSeen());
+  info.addEventListener('click', () => {
+    openDialog(aboutDialog);
+    aboutDialog.querySelector('.sbd').scrollTop = 0;
+    if (info.classList.contains('start')) app.markAboutSeen();
+  });
+  // Once the page has been read, the button turns back into the ⓘ.
+  aboutDialog.addEventListener('close', () => showStart(false));
   $('adone').addEventListener('click', () => closeDialog(aboutDialog));
   aboutDialog.addEventListener('cancel', e => { e.preventDefault(); closeDialog(aboutDialog); });
   aboutDialog.addEventListener('click', e => { if (e.target === aboutDialog) closeDialog(aboutDialog); });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STORAGE_KEY, BEFORE_1TO5_KEY, emptyState, parseState, loadState, saveState, exportJson, backupFileName } from '../src/store.js';
+import { STORAGE_KEY, BEFORE_1TO5_KEY, ABOUT_SEEN_KEY, aboutSeen, markAboutSeen, emptyState, parseState, loadState, saveState, exportJson, backupFileName } from '../src/store.js';
 import { quadrantOf } from '../src/logic.js';
 
 class MemStorage { constructor(init = {}) { this.m = new Map(Object.entries(init)); } getItem(k) { return this.m.has(k) ? this.m.get(k) : null; } setItem(k, v) { this.m.set(k, String(v)); } }
@@ -159,4 +159,26 @@ test('if the copy cannot be written, the original stays and still loads converte
   assert.equal(quarantinedKey, null);
   assert.deepEqual(writes, [BEFORE_1TO5_KEY], 'tried the copy first and stopped there');
   assert.deepEqual(state, parseState(v1text).state);
+});
+
+// The header shows "Start here" until the About page has been opened once.
+test('About counts as unseen until it is marked, then stays seen', () => {
+  const s = new MemStorage({ [STORAGE_KEY]: blob() });
+  assert.equal(ABOUT_SEEN_KEY, 'quadrant-todo.about-seen');
+  assert.equal(aboutSeen(s), false);
+  assert.equal(markAboutSeen(s), true);
+  assert.equal(aboutSeen(s), true);
+  assert.equal(s.getItem(STORAGE_KEY), blob(), 'the to-dos are not touched');
+  assert.deepEqual([...s.m.keys()].sort(), [STORAGE_KEY, ABOUT_SEEN_KEY]);
+});
+test('About seen is not part of the to-dos or backups', () => {
+  const s = new MemStorage({ [STORAGE_KEY]: blob() });
+  markAboutSeen(s);
+  const { state } = loadState(s, NOW);
+  assert.ok(!exportJson(state).includes('about'));
+});
+test('a storage that throws never breaks the About flag', () => {
+  const broken = { getItem() { throw new Error('SecurityError'); }, setItem() { throw new Error('QuotaExceededError'); } };
+  assert.equal(aboutSeen(broken), false);
+  assert.equal(markAboutSeen(broken), false);
 });

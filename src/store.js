@@ -113,5 +113,15 @@ export function saveState(state, storage) {
   }
 }
 
+// Only remembers that the About page has been opened, so the header's
+// "Start here" can become the ⓘ. Kept apart from the to-dos and backups.
+export const ABOUT_SEEN_KEY = `${STORAGE_KEY}.about-seen`;
+export function aboutSeen(storage) {
+  try { return storage.getItem(ABOUT_SEEN_KEY) !== null; } catch { return false; }
+}
+export function markAboutSeen(storage) {
+  try { storage.setItem(ABOUT_SEEN_KEY, '1'); return true; } catch { return false; }
+}
+
 export const exportJson = state => JSON.stringify(state, null, 2);
 export const backupFileName = today => `quadrant-backup-${today}.json`;

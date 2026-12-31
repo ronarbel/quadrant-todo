@@ -46,6 +46,14 @@ h1 { font-size: 26px; line-height: 1.05; margin: 0; font-weight: 800; letter-spa
    December 2026). Start the header below the band so it stays sharp. */
 @media (display-mode: standalone) { .hd { padding-top: 30px; } }
 .ib { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 22px; }
+/* Until the About page has been opened once, the ⓘ reads "Start here". */
+#info .st { display: none; }
+#info.start { width: auto; padding: 0 2px; }
+#info.start svg { display: none; }
+#info.start .st {
+  display: grid; place-items: center; height: 32px; padding: 0 8px; border-radius: 10px; white-space: nowrap;
+  background: color-mix(in srgb, var(--link) 13%, var(--bg)); color: color-mix(in srgb, var(--link) 82%, var(--ink)); font-size: 14px; font-weight: 650;
+}
 .add { position: relative; color: var(--bg); } /* 44×44 to tap, 40px circle to see */
 .add::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--ink); }
 .add svg { position: relative; }
