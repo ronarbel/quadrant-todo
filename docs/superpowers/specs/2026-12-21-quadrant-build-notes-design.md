@@ -101,7 +101,7 @@ A personal iPhone to-do app that sorts items into Pausch's four-quadrant grid by
 
 ## Changes agreed on 2026-12-30 (v6)
 
-17. **An About sheet, opened from an ⓘ button just left of Settings.** It never opens by itself. It has the owner's welcome, "Why I made this" in the owner's exact words, and "Where the idea comes from" with three links that open outside the app:
+17. **An About sheet, opened from an ⓘ button just left of Settings.** It never opens by itself. It has the owner's welcome, "Why I made this" in the owner's exact words, and "Resources" (first called "Where the idea comes from") with three links that open outside the app:
     - Randy Pausch, "Time Management," University of Virginia, November 27, 2007: Carnegie Mellon's video on YouTube.
     - Dwight D. Eisenhower's address in Evanston, Illinois, August 19, 1954, where he quotes a former college president: "I have two kinds of problems, the urgent and the important…" (The American Presidency Project).
     - Stephen R. Covey, *The 7 Habits of Highly Effective People* (1989), which made the idea four quadrants. Pausch credits Covey for the grid (FranklinCovey's Habit 3 page).
