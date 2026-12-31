@@ -52,3 +52,15 @@ test('About sheet links go to the three sources, over https, opening outside the
   ]);
   for (const a of links) { assert.match(a, /target="_blank"/); assert.match(a, /rel="noopener"/); }
 });
+
+test("About grid has FranklinCovey's four quadrants and examples, word for word", () => {
+  const about = read('index.html').match(/<dialog[^>]*id="about"[\s\S]*?<\/dialog>/)?.[0] ?? '';
+  const boxes = [...about.matchAll(/<div class="mq q(\d)[^"]*"[^>]*>([\s\S]*?)<\/ul><\/div>/g)];
+  assert.deepEqual(boxes.map(([, q, body]) => [q, body.match(/<i class="n">\d<\/i>([^<]+)</)?.[1],
+    [...body.matchAll(/<li>([^<]*)<\/li>/g)].map(m => m[1])]), [
+    ['1', 'Necessity', ['Crises', 'Emergency meetings', 'Last-minute deadlines', 'Pressing problems', 'Unforeseen events']],
+    ['2', 'Effectiveness', ['Proactive work', 'Important goals', 'Creative thinking', 'Planning and prevention', 'Relationship building', 'Learning and renewal', 'Recreation']],
+    ['3', 'Distraction', ['Needless interruptions', 'Unnecessary reports', 'Irrelevant meetings', "Other people's minor issues", 'Unimportant email, tasks, phone calls, status posts, etc.']],
+    ['4', 'Waste', ['Trivial work', 'Avoidance activities', 'Excessive relaxation, television, gaming, internet', 'Time-wasters', 'Gossip']],
+  ]);
+});

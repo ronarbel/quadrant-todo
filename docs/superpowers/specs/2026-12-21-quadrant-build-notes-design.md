@@ -106,6 +106,9 @@ A personal iPhone to-do app that sorts items into Pausch's four-quadrant grid by
     - Dwight D. Eisenhower's address in Evanston, Illinois, August 19, 1954, where he quotes a former college president: "I have two kinds of problems, the urgent and the important…" (The American Presidency Project).
     - Stephen R. Covey, *The 7 Habits of Highly Effective People* (1989), which made the idea four quadrants. Pausch credits Covey for the grid (FranklinCovey's Habit 3 page).
     - No "how it works" or "how to use it" text: the owner wants the app itself to be clear enough without it.
+    - The welcome is "Welcome!" with "We're so glad to have you." below it in italic serif (New York on the iPhone).
+    - "The four quadrants", between the story and the sources, is drawn in HTML in the app's colors and layout, with box 2 filled in. It is not FranklinCovey's image: theirs is copyrighted artwork, wouldn't follow dark mode, and VoiceOver can't read it. The quadrant names and example lists are FranklinCovey's, word for word, as the owner asked, along with their ringing-phone passage. One line credits them: "From FranklinCovey's Habit 3".
+    - Covey's entry quotes FranklinCovey's "managing the compass" passage, the way Eisenhower's entry quotes him. Both passages are FranklinCovey's own wording, not quotes from Covey, so they're credited to FranklinCovey.
 18. **The right column is "Due later"** (was "Later", SPEC.md §1). The Settings help line follows: "Due in 2 or more days goes to Due later."
 19. **In the Home Screen app, the header starts 30px below the status-bar inset (was 6px).** iOS frosts a band under the status bar that fades out about 27pt below it, and it blurred the title and buttons. Measured from the owner's iPhone screenshot in December 2026; Safari keeps the old spacing.
 
